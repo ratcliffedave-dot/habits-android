@@ -60,6 +60,22 @@ class UiTest {
         assertEquals(0.0, app.repo.store.value.entry("t-walk", Repo.today())?.value ?: 0.0, 0.0)
     }
 
+    @Test fun quickLogAddsUpKeepsTheTimeAndCheers() {
+        val water = Habit(id = "t-water", name = "Drink water", area = "Health and body", kind = habits.core.Kind.AMOUNT, target = 2.0, unit = "litres", created = Repo.today() - 3)
+        start(store = Store(habits = listOf(water)))
+        rule.onNodeWithContentDescription("Log 0.5 litres of Drink water").performClick()
+        rule.onNodeWithTag("celebration").assertExists()
+        rule.onNodeWithContentDescription("Log 0.5 litres of Drink water").performClick()
+        rule.waitForIdle()
+        val e = app.repo.store.value.entry("t-water", Repo.today())!!
+        assertEquals(1.0, e.value, 1e-9)
+        assertEquals(2, e.logs.size)
+        rule.onNodeWithText("1 of 2 litres", substring = true).assertIsDisplayed()
+        // The habit page lists today's logged times.
+        rule.onNodeWithText("Drink water").performClick()
+        rule.onNodeWithText("Today's log").performScrollTo().assertIsDisplayed()
+    }
+
     @Test fun addAHabitFromTheLibrary() {
         start()
         rule.onNodeWithText("Add").performClick()

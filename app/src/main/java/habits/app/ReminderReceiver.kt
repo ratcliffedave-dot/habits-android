@@ -10,6 +10,7 @@ import habits.core.Progress
 import habits.core.RemAction
 import habits.core.RemLog
 import habits.core.Reminders
+import habits.core.Routine
 
 /** Shows reminders when their alarm fires, and handles the buttons on them. */
 class ReminderReceiver : BroadcastReceiver() {
@@ -49,10 +50,10 @@ class ReminderReceiver : BroadcastReceiver() {
             val changed = when (intent.action) {
                 Alarms.ACTION_DONE -> when (h.kind) {
                     Kind.QUIT -> null // "Still going": nothing to log
-                    Kind.AMOUNT -> e.copy(value = e.value + if (h.atMost) 1.0 else Reminders.stepPerReminder(h), skipped = false)
-                    Kind.YES_NO -> e.copy(value = minOf(e.value + 1, h.schedule.perDay.toDouble()), skipped = false)
+                    Kind.AMOUNT -> Routine.add(e, Repo.nowMinute(), Routine.quickAmount(h))
+                    Kind.YES_NO -> if (e.value >= h.schedule.perDay) null else Routine.add(e, Repo.nowMinute(), 1.0)
                 }
-                Alarms.ACTION_SLIP -> e.copy(value = e.value + 1, skipped = false)
+                Alarms.ACTION_SLIP -> Routine.add(e, Repo.nowMinute(), 1.0)
                 Alarms.ACTION_SKIP -> e.copy(skipped = true)
                 else -> null
             }

@@ -4,7 +4,11 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.mutableStateListOf
 import habits.core.Entry
 import habits.core.Habit
+import habits.core.Format
 import habits.core.Kind
+import habits.core.Progress
+import habits.core.Reminders
+import habits.core.Routine
 import habits.core.Store
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -65,19 +69,63 @@ class AppState(
 
     fun entry(id: String, day: Long): Entry? = repo.store.value.entry(id, day)
 
-    /** One tap on the tick circle: yes/no adds a tick (or clears when full); amounts open the amount sheet. */
-    fun tap(h: Habit, day: Long) {
-        repo.update { s ->
-            val e = s.entry(h.id, day) ?: Entry(h.id, day)
-            val next = when (h.kind) {
-                Kind.YES_NO -> if (e.value >= h.schedule.perDay) e.copy(value = 0.0) else e.copy(value = e.value + 1, skipped = false)
-                Kind.QUIT -> if (e.value > 0) e.copy(value = 0.0) else e.copy(value = 1.0, skipped = false)
-                Kind.AMOUNT -> e
-            }
-            s.withEntry(next)
-        }
+    /** The reward animation showing now, if any. */
+    val celebration = androidx.compose.runtime.mutableStateOf<Celebration?>(null)
+
+    /** The time kept with a log: now for today; no time for past days (unknown, so it can't skew the routine). */
+    private fun minuteFor(day: Long): Int? = if (day == Repo.today()) Repo.nowMinute() else null
+
+    private fun addLog(e: Entry, day: Long, amount: Double): Entry {
+        val m = minuteFor(day)
+        return if (m != null) Routine.add(e, m, amount) else e.copy(value = e.value + amount, skipped = false)
     }
 
+    /** One tap on the tick circle: yes/no adds a timed tick (or clears when full); quit logs or clears a slip. */
+    fun tap(h: Habit, day: Long) {
+        val before = repo.store.value
+        val e = before.entry(h.id, day) ?: Entry(h.id, day)
+        val next = when (h.kind) {
+            Kind.YES_NO -> if (e.value >= h.schedule.perDay) e.copy(value = 0.0, logs = emptyList()) else addLog(e, day, 1.0)
+            Kind.QUIT -> if (e.value > 0) e.copy(value = 0.0, logs = emptyList()) else addLog(e, day, 1.0)
+            Kind.AMOUNT -> return logQuick(h, day, Routine.quickAmount(h))
+        }
+        repo.update { it.withEntry(next) }
+        if (next.value > e.value && h.kind == Kind.YES_NO) celebrateFor(h, next, 1.0, before)
+    }
+
+    /** Logs an amount (one tap on "+0.5 litres", or from the log sheet), keeps the time, cheers, and offers Undo. */
+    fun logQuick(h: Habit, day: Long, amount: Double, minute: Int? = minuteFor(day)) {
+        if (amount <= 0) return
+        val before = repo.store.value
+        val e = before.entry(h.id, day) ?: Entry(h.id, day)
+        val next = if (minute != null) Routine.add(e, minute, amount) else e.copy(value = e.value + amount, skipped = false)
+        repo.update { it.withEntry(next) }
+        celebrateFor(h, next, amount, before)
+    }
+
+    private fun celebrateFor(h: Habit, e: Entry, amount: Double, before: Store) {
+        val done = !Progress.countsByDefault(h) && Progress.isDone(h, e)
+        val wasDone = !Progress.countsByDefault(h) && Progress.isDone(h, before.entry(h.id, e.day))
+        val at = e.logs.lastOrNull()?.minute?.let { " at " + Format.time(it) } ?: ""
+        val line = when (h.kind) {
+            Kind.AMOUNT -> "+${Format.amount(amount)} ${h.unit}$at · ${Reminders.progressText(h, e)}"
+            else -> "Logged$at"
+        }
+        if (settings.celebrations && h.kind != Kind.QUIT) {
+            celebration.value = Celebration(Rewards.kindFor(h), if (done && !wasDone) "Done for today!" else Rewards.cheer(h, e.value), line, done && !wasDone)
+        }
+        sayUndo("${h.name}: $line", before)
+    }
+
+    /** Removes one logged time from a day (from the log sheet or habit page). */
+    fun removeLog(h: Habit, day: Long, index: Int) {
+        val before = repo.store.value
+        val e = before.entry(h.id, day) ?: return
+        repo.update { it.withEntry(Routine.remove(e, index)) }
+        sayUndo("Log removed", before)
+    }
+
+    /** Sets the day's total directly (typed), keeping the logged times. */
     fun setAmount(h: Habit, day: Long, value: Double) = repo.update { s ->
         val e = s.entry(h.id, day) ?: Entry(h.id, day)
         s.withEntry(e.copy(value = maxOf(0.0, value), skipped = false))

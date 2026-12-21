@@ -30,8 +30,10 @@ object Reminders {
      * [entries] are the habit's entries, so today's reminders stop once it's done.
      */
     fun next(h: Habit, nowDay: Long, nowMinute: Int, entries: Map<Long, Entry>, quiet: Quiet = Quiet()): Pair<Long, Int>? {
-        if (h.paused || h.reminder.mode == RemindMode.OFF) return null
-        val mins = minutesOfDay(h.reminder).filterNot { quiet.contains(it) }
+        if (h.paused || (h.reminder.mode == RemindMode.OFF && !h.reminder.smart)) return null
+        // The smart nudge only helps habits with a target to reach (not limits or quit habits).
+        val nudge = if (h.reminder.smart && !Progress.countsByDefault(h)) Routine.nudgeMinute(h, entries, nowDay) else null
+        val mins = (minutesOfDay(h.reminder) + listOfNotNull(nudge)).distinct().sorted().filterNot { quiet.contains(it) }
         if (mins.isEmpty()) return null
         for (d in 0..8) {
             val day = nowDay + d

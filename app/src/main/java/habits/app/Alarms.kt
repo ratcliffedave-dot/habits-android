@@ -118,7 +118,7 @@ object Alarms {
 
     /** The label on the Done button: "+ 0.25 litres" for amounts, "Done" otherwise. */
     fun doneLabel(h: Habit): String = when (h.kind) {
-        Kind.AMOUNT -> if (h.atMost) "+ 1 ${h.unit.removeSuffix(" at most")}" else "+ ${Format.amount(Reminders.stepPerReminder(h))} ${h.unit}"
+        Kind.AMOUNT -> if (h.atMost) "+ 1 ${h.unit.removeSuffix(" at most")}" else "+ ${Format.amount(habits.core.Routine.quickAmount(h))} ${h.unit}"
         Kind.QUIT -> "Still going"
         Kind.YES_NO -> "Done"
     }

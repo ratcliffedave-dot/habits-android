@@ -57,6 +57,8 @@ data class Reminder(
     val everyHours: Int = 2,
     val from: Int = 8 * 60,
     val to: Int = 20 * 60,
+    /** Smart nudge: remind once if the habit isn't done by the user's usual time (plus a margin). */
+    val smart: Boolean = false,
 )
 
 @Serializable
@@ -83,6 +85,8 @@ data class Habit(
     val plans: List<String> = emptyList(),
     /** Where the steps, sleep or exercise come from, if ticked automatically (Health Connect). */
     val autoSource: String? = null,
+    /** How much one quick log adds for amount habits (0 = worked out from the target). */
+    val quick: Double = 0.0,
 )
 
 /** What happened on one day. Missing days count as not done (or, for limits and quit habits, as good days). */
@@ -95,7 +99,13 @@ data class Entry(
     /** A skip or rest day: never counts against the habit. */
     val skipped: Boolean = false,
     val note: String = "",
+    /** Each time something was logged that day, with the time, so the app can show and learn the routine. */
+    val logs: List<Log> = emptyList(),
 )
+
+/** One logged moment: [minute] after midnight and how much it added (1 for a tick). */
+@Serializable
+data class Log(val minute: Int, val amount: Double = 1.0)
 
 @Serializable
 data class Goal(

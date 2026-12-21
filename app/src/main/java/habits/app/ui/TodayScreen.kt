@@ -48,6 +48,7 @@ import habits.core.Habit
 import habits.core.Kind
 import habits.core.Part
 import habits.core.Progress
+import habits.core.Routine
 import habits.core.Review
 import habits.core.Store
 import habits.core.Tried
@@ -144,14 +145,16 @@ fun subText(h: Habit, s: Store, day: Long, today: Long): String {
     val e = s.entry(h.id, day)
     val entries = s.entriesFor(h.id)
     if (e?.skipped == true) return "Skipped. No penalty."
+    // When it was done (or last logged) today, else the usual time once a routine shows.
+    val last = e?.logs?.lastOrNull()?.minute?.let { (if (h.kind == Kind.QUIT) " · slip at " else " · last at ") + Format.time(it) }
+        ?: Routine.usual(h, entries, today)?.takeIf { day == today }?.let { " · usually ${Format.time(it)}" } ?: ""
     return when {
         h.kind == Kind.QUIT -> "${Progress.daysClear(h, today, entries)} days clear · record ${Progress.bestClear(h, today, entries)}"
-        h.kind == Kind.AMOUNT && h.atMost -> "${Format.amount(e?.value ?: 0.0)} of ${Format.amount(h.target)} ${h.unit}"
         h.kind == Kind.AMOUNT -> "${Format.amount(e?.value ?: 0.0)} of ${Format.amount(h.target)} ${h.unit}"
         h.schedule.every == habits.core.Every.PER_WEEK -> "${Progress.doneThisWeek(h, day, entries)} of ${h.schedule.perWeek} this week, any days"
         h.schedule.perDay > 1 -> "${(e?.value ?: 0.0).toInt()} of ${h.schedule.perDay} today"
         else -> scheduleText(h)
-    }
+    } + last
 }
 
 @Composable
@@ -173,7 +176,7 @@ private fun HabitRow(a: AppState, s: Store, h: Habit, day: Long, today: Long, on
             StrengthBar(pct)
         }
         val label = when (h.kind) {
-            Kind.AMOUNT -> "Log ${h.name}"
+            Kind.AMOUNT -> "${h.name}: log or see today's times"
             Kind.QUIT -> if (done) "${h.name}: good day. Tap to log a slip" else "${h.name}: slip logged. Tap to undo"
             Kind.YES_NO -> (if (done) "Undo " else "Mark done: ") + h.name
         }
@@ -181,6 +184,10 @@ private fun HabitRow(a: AppState, s: Store, h: Habit, day: Long, today: Long, on
             Kind.AMOUNT -> {
                 val v = e?.value ?: 0.0
                 val txt = if (h.atMost) Format.amount(v) else "${(Progress.fraction(h, e) * 100).toInt()}%"
+                if (day == today || !h.atMost) {
+                    val q = Routine.quickAmount(h)
+                    QuickLog("+${Format.amount(q)} ${shortUnit(h.unit)}", "Log ${Format.amount(q)} ${h.unit} of ${h.name}") { a.logQuick(h, day, q) }
+                }
                 TickCircle(done && !h.atMost, if (done && !h.atMost) null else txt, label, onClick = onAmount)
             }
             Kind.QUIT -> TickCircle(done, if (done) null else "Slip", label) { a.tap(h, day) }
@@ -266,4 +273,24 @@ fun BottomTabs(a: AppState) {
             }
         }
     }
+}
+
+/** Short unit for the quick-log button: "L" for litres, "min" for minutes. */
+fun shortUnit(u: String): String = when {
+    u.startsWith("litre") -> "L"
+    u.startsWith("minute") -> "min"
+    u.startsWith("hour") -> "h"
+    u.length > 8 -> u.take(6) + "."
+    else -> u
+}
+
+/** The one-tap log button beside an amount habit, such as "+0.5 L" or "+30 min". */
+@Composable
+fun QuickLog(text: String, description: String, onClick: () -> Unit) {
+    androidx.compose.material3.Button(
+        onClick = onClick,
+        colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = Buff, contentColor = InkNavy),
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp),
+        modifier = Modifier.padding(end = 6.dp).heightIn(min = 48.dp).semantics { contentDescription = description },
+    ) { Text(text, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1) }
 }

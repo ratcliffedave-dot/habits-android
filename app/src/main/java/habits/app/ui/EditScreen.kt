@@ -48,6 +48,7 @@ import habits.core.Library
 import habits.core.Part
 import habits.core.Reminder
 import habits.core.Reminders
+import habits.core.Routine
 import habits.core.RemindMode
 import habits.core.Schedule
 
@@ -76,6 +77,7 @@ fun EditScreen(a: AppState, id: String?) {
     var part by rememberSaveable { mutableStateOf(existing?.part ?: lib?.part ?: Part.ANYTIME) }
     var rem by remember { mutableStateOf(existing?.reminder ?: Reminder()) }
     var why by rememberSaveable { mutableStateOf(existing?.why ?: "") }
+    var quick by rememberSaveable { mutableStateOf(existing?.quick?.takeIf { it > 0 }?.let { Format.amount(it).replace(",", "") } ?: "") }
     var goal by rememberSaveable { mutableStateOf(existing?.goalId) }
     var more by rememberSaveable { mutableStateOf(existing != null) }
     val step = lib?.step ?: Library.all.firstOrNull { existing?.name?.startsWith(it.name) == true }?.step ?: 1.0
@@ -130,7 +132,17 @@ fun EditScreen(a: AppState, id: String?) {
                     else OutlinedTextField(value = unit, onValueChange = { unit = it }, label = { Text("Unit") }, singleLine = true, modifier = Modifier.weight(1f))
                     LineButton("+") { setTarget((t ?: 0.0) + step) }
                 }
-                Note("Type any number or use − and +. You can change it later, and progress so far is kept.", Modifier.padding(top = 6.dp))
+                Note("This is the daily goal, not a log. Type any number or use − and +. You can change it later, and progress so far is kept.", Modifier.padding(top = 6.dp))
+                if (!atMost) {
+                    Label("Each quick log adds", 14)
+                    val auto = Routine.quickAmount(Habit("p", "", kind = kind, target = t ?: 1.0, unit = unit, reminder = rem))
+                    OutlinedTextField(
+                        value = quick, onValueChange = { quick = it }, singleLine = true, modifier = Modifier.fillMaxWidth(),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        placeholder = { Text("${Format.amount(auto)} ${unit} (worked out for you)") },
+                        supportingText = { Text("The amount the + button on Today logs in one tap, such as one glass.") },
+                    )
+                }
             }
             Label("Name", 20)
             OutlinedTextField(value = name, onValueChange = { name = it; nameTyped = true }, singleLine = true, modifier = Modifier.fillMaxWidth(),
@@ -183,6 +195,16 @@ fun EditScreen(a: AppState, id: String?) {
                     }
                 }
             }
+            if (kind != Kind.QUIT && !(kind == Kind.AMOUNT && atMost)) {
+                VSpace(8)
+                Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Smart nudge", fontSize = 16.sp, fontWeight = FontWeight.Medium)
+                        Text("Once the app learns your usual time, it reminds you if you're later than usual.", fontSize = 13.sp, color = Muted)
+                    }
+                    androidx.compose.material3.Switch(checked = rem.smart, onCheckedChange = { rem = rem.copy(smart = it) })
+                }
+            }
             if (rem.mode != RemindMode.OFF) {
                 VSpace(10)
                 val preview = Habit("p", name.ifBlank { "Habit" }, kind = kind, target = t ?: 1.0, unit = unit, atMost = atMost, reminder = rem, schedule = Schedule(every, days, perWeek, everyDays, perDay))
@@ -228,10 +250,10 @@ fun EditScreen(a: AppState, id: String?) {
                     reminder = rem, part = part, goalId = goal, paused = existing?.paused ?: false,
                     order = existing?.order ?: ((s.habits.maxOfOrNull { it.order } ?: -1) + 1),
                     created = existing?.created ?: Repo.today(), why = why.trim(), plans = existing?.plans ?: emptyList(),
-                    autoSource = existing?.autoSource,
+                    autoSource = existing?.autoSource, quick = quick.replace(",", "").toDoubleOrNull()?.takeIf { it > 0 } ?: 0.0,
                 )
                 a.repo.update { it.withHabit(h) }
-                if (rem.mode != RemindMode.OFF) a.needsNotificationPermission.value = true
+                if (rem.mode != RemindMode.OFF || rem.smart) a.needsNotificationPermission.value = true
                 a.back()
                 a.say(if (existing == null) "${h.name} added" else "Saved")
             }

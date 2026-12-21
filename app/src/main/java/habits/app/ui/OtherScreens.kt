@@ -211,6 +211,7 @@ fun SettingsScreen(a: AppState, lockAvailable: Boolean) {
     var lock by remember { mutableStateOf(st.appLock) }
     var faith by remember { mutableStateOf(st.faith) }
     var streaks by remember { mutableStateOf(st.showStreaks) }
+    var cheers by remember { mutableStateOf(st.celebrations) }
     var quiet by remember { mutableStateOf(st.quietOn) }
     var from by remember { mutableIntStateOf(st.quietFrom) }
     var to by remember { mutableIntStateOf(st.quietTo) }
@@ -230,6 +231,7 @@ fun SettingsScreen(a: AppState, lockAvailable: Boolean) {
             Choices { listOf(10, 15, 30, 60).forEach { m -> Choice("$m minutes", snooze == m) { snooze = m; st.snooze = m } } }
             VSpace(12)
             SwitchRow("App lock", if (lockAvailable) "Uses your phone's fingerprint, face, PIN or pattern" else "Set a screen lock on your phone first", lock, enabled = lockAvailable) { lock = it; st.appLock = it }
+            SwitchRow("Celebrations", "A little picture and a cheer each time you log something", cheers) { cheers = it; st.celebrations = it }
             SwitchRow("Show runs of days", "Habit strength is the main measure. Turn this on to also see your current run.", streaks) { streaks = it; st.showStreaks = it }
             SwitchRow("Faith area", "Adds prayer, scripture and worship to the habit list", faith) { faith = it; st.faith = it }
         }

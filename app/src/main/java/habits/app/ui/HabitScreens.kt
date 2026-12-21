@@ -19,6 +19,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.AlertDialog
@@ -50,12 +51,14 @@ import habits.app.Screen
 import habits.core.DayState
 import habits.core.Every
 import habits.core.Format
+import habits.core.Entry
 import habits.core.Habit
 import habits.core.Kind
 import habits.core.Progress
 import habits.core.Reminders
 import habits.core.RemindMode
 import habits.core.Review
+import habits.core.Routine
 import habits.core.weekStart
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -134,6 +137,15 @@ fun DetailScreen(a: AppState, id: String) {
                 Spacer(Modifier.width(16.dp))
                 Note("A missed day dips the score a little. It never resets to zero, and skips don't count against you.", Modifier.weight(1f))
             }
+            VSpace(12)
+            // Logging sits at the top so it's never confused with changing the habit's settings.
+            if (!h.paused) when (h.kind) {
+                Kind.AMOUNT -> BigButton("Log ${h.unit.ifBlank { "an amount" }}", Modifier.fillMaxWidth()) { amount = true }
+                Kind.YES_NO -> if ((store.entry(h.id, today)?.value ?: 0.0) < h.schedule.perDay) BigButton("Log it: done now", Modifier.fillMaxWidth()) { a.tap(h, today) }
+                Kind.QUIT -> LineButton("Log a slip", Modifier.fillMaxWidth()) { a.tap(h, today) }
+            }
+            LogList(a, h, today, store.entry(h.id, today))
+            RoutinePanel(a, h, entries, today)
             if (h.why.isNotBlank()) { VSpace(12); Panel { Text("Why it matters: ${h.why}", fontSize = 15.sp) } }
             if (h.plans.isNotEmpty()) { VSpace(8); Panel { Column { Text("Your plans", fontWeight = FontWeight.Medium); h.plans.forEach { Text("• $it", fontSize = 15.sp) } } } }
             Label("Last 5 weeks")
@@ -151,9 +163,8 @@ fun DetailScreen(a: AppState, id: String) {
             VSpace(12)
             Note(reminderText(h) + (h.goalId?.let { g -> store.goals.firstOrNull { it.id == g }?.let { " · part of goal: ${it.name}" } } ?: ""))
             VSpace(16)
-            if (h.kind == Kind.AMOUNT) { BigButton("Log an amount for today") { amount = true }; VSpace(8) }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                LineButton("Change", Modifier.weight(1f)) { a.go(Screen.Edit(h.id)) }
+                LineButton("Change settings", Modifier.weight(1f)) { a.go(Screen.Edit(h.id)) }
                 LineButton(if (h.paused) "Resume" else "Pause", Modifier.weight(1f)) {
                     a.repo.update { it.withHabit(h.copy(paused = !h.paused)) }
                     a.say(if (h.paused) "${h.name} resumed" else "${h.name} paused. No penalty while it's paused.")
@@ -172,6 +183,43 @@ fun DetailScreen(a: AppState, id: String) {
     }
     if (amount) AmountSheet(a, h, today) { amount = false }
     if (confirmDelete) ConfirmDialog("Delete ${h.name}?", "Its history is deleted too. You can undo straight afterwards.", "Delete", onConfirm = { a.back(); a.deleteHabit(h.id) }, onDismiss = { confirmDelete = false })
+}
+
+/** When the habit gets done: the last week's times, the usual time once there is one, and the smart nudge. */
+@Composable
+private fun RoutinePanel(a: AppState, h: Habit, entries: Map<Long, Entry>, today: Long) {
+    if (h.kind == Kind.QUIT || h.atMost) return
+    val hist = Routine.history(h, entries, today).take(7)
+    if (hist.isEmpty()) return
+    VSpace(12)
+    Panel {
+        Column {
+            Text("When you've done it", fontWeight = FontWeight.Medium)
+            hist.forEach { (day, m) ->
+                val d = LocalDate.ofEpochDay(day)
+                val name = when (day) { today -> "Today"; today - 1 -> "Yesterday"; else -> d.format(DateTimeFormatter.ofPattern("EEE d MMM", Locale.UK)) }
+                Text("$name at ${Format.time(m)}", fontSize = 15.sp)
+            }
+            val usual = Routine.usualText(h, entries, today)
+            VSpace(6)
+            if (usual == null) Note("Log it a few more times and the app will learn your usual time.")
+            else {
+                Text(usual, fontSize = 15.sp)
+                val nudge = Routine.nudgeMinute(h, entries, today)
+                if (nudge != null) {
+                    VSpace(6)
+                    if (h.reminder.smart) {
+                        Note("Smart nudge is on: if it isn't done by about ${Format.time(nudge)}, you get a reminder.")
+                        TextButton(onClick = { a.repo.update { it.withHabit(h.copy(reminder = h.reminder.copy(smart = false))) }; a.say("Smart nudge off") }, modifier = Modifier.heightIn(min = 48.dp)) { Text("Turn the smart nudge off") }
+                    } else LineButton("Remind me if I haven't by ${Format.time(nudge)}", Modifier.fillMaxWidth()) {
+                        a.repo.update { it.withHabit(h.copy(reminder = h.reminder.copy(smart = true))) }
+                        a.needsNotificationPermission.value = true
+                        a.say("Smart nudge on. It moves if your routine changes.")
+                    }
+                }
+            }
+        }
+    }
 }
 
 private fun weekText(h: Habit, entries: Map<Long, habits.core.Entry>, today: Long): String {
@@ -222,22 +270,37 @@ private fun Key(c: Color, t: String) {
     }
 }
 
-/** Logging an amount: −/+ in the habit's step, quick add buttons, or type the total. Also Skip and a note. */
+/**
+ * Logging an amount (Dave, 21 Dec 2026): one big "Log 0.5 litres now" button, or a different amount, now or at
+ * an earlier time. Every log keeps its time and shows in today's list, where a wrong one can be removed.
+ */
 @Composable
 fun AmountSheet(a: AppState, h: Habit, day: Long, onDone: () -> Unit) {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val store by a.repo.store.collectAsState()
+    val e = store.entry(h.id, day)
     val lib = habits.core.Library.all.firstOrNull { h.name.startsWith(it.name) }
     val step = lib?.step ?: if (h.target >= 100) 10.0 else 1.0
-    val start = a.entry(h.id, day)?.value ?: 0.0
-    var text by remember { mutableStateOf(Format.amount(start).replace(",", "")) }
-    var note by remember { mutableStateOf(a.entry(h.id, day)?.note ?: "") }
+    val quick = Routine.quickAmount(h)
+    var text by remember { mutableStateOf(Format.amount(quick).replace(",", "")) }
+    var note by remember { mutableStateOf(e?.note ?: "") }
+    var at by remember { mutableStateOf<Int?>(null) } // null = now (today) / no time (past day)
     val value = text.replace(",", "").toDoubleOrNull()
+    val isToday = day == Repo.today()
+    fun minute(): Int? = at ?: if (isToday) Repo.nowMinute() else null
+    fun close() { if (note.trim() != (e?.note ?: "")) a.note(h, day, note); onDone() }
     AlertDialog(
-        onDismissRequest = onDone,
+        onDismissRequest = { close() },
         title = { Text(h.name) },
         text = {
-            Column {
-                Text(if (h.atMost) "Limit: ${Format.amount(h.target)} ${h.unit}" else "Target: ${Format.amount(h.target)} ${h.unit}", color = Muted)
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                Text(Reminders.progressText(h, e), fontSize = 17.sp, fontWeight = FontWeight.Medium)
                 VSpace(12)
+                BigButton("Log ${Format.amount(quick)} ${h.unit}" + if (at == null && isToday) " now" else "", Modifier.fillMaxWidth()) {
+                    a.logQuick(h, day, quick, minute()); onDone()
+                }
+                VSpace(12)
+                Text("Or a different amount", color = Muted)
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     LineButton("−") { text = Format.amount(maxOf(0.0, (value ?: 0.0) - step)).replace(",", "") }
                     OutlinedTextField(
@@ -247,27 +310,44 @@ fun AmountSheet(a: AppState, h: Habit, day: Long, onDone: () -> Unit) {
                     )
                     LineButton("+") { text = Format.amount((value ?: 0.0) + step).replace(",", "") }
                 }
-                if (!h.atMost) {
-                    VSpace(8)
-                    val quick = Reminders.stepPerReminder(h.copy(reminder = h.reminder.copy(mode = if (h.reminder.mode == RemindMode.OFF) RemindMode.ONCE else h.reminder.mode)))
-                    LineButton("Add ${Format.amount(quick)} ${h.unit}") { text = Format.amount((value ?: 0.0) + quick).replace(",", "") }
+                VSpace(6)
+                LineButton("Log ${Format.amount(value ?: 0.0)} ${h.unit}", Modifier.fillMaxWidth()) {
+                    if ((value ?: 0.0) > 0) { a.logQuick(h, day, value!!, minute()); onDone() }
                 }
+                TextButton(
+                    onClick = {
+                        val m = at ?: Repo.nowMinute()
+                        android.app.TimePickerDialog(ctx, { _, hh, mm -> at = hh * 60 + mm }, m / 60, m % 60, true).show()
+                    },
+                    modifier = Modifier.heightIn(min = 48.dp),
+                ) { Text(if (at != null) "Time: ${Format.time(at!!)} (change)" else if (isToday) "Did it earlier? Set the time" else "Add the time it was done") }
+                LogList(a, h, day, e)
                 VSpace(8)
                 OutlinedTextField(value = note, onValueChange = { note = it }, label = { Text("Note (optional)") }, modifier = Modifier.fillMaxWidth())
             }
         },
-        confirmButton = {
-            TextButton(enabled = value != null, onClick = {
-                a.setAmount(h, day, value ?: 0.0)
-                if (note.isNotBlank() || a.entry(h.id, day)?.note?.isNotBlank() == true) a.note(h, day, note)
-                onDone()
-            }) { Text("Save") }
-        },
-        dismissButton = {
-            Row {
-                TextButton(onClick = { a.skip(h, day, true); onDone() }) { Text("Skip today") }
-                TextButton(onClick = onDone) { Text("Cancel") }
-            }
-        },
+        confirmButton = { TextButton(onClick = { close() }) { Text("Close") } },
+        dismissButton = { TextButton(onClick = { a.skip(h, day, true); onDone() }) { Text("Skip today") } },
     )
+}
+
+/** The day's logged times, newest last, each with a remove button. */
+@Composable
+fun LogList(a: AppState, h: Habit, day: Long, e: Entry?) {
+    val logs = e?.logs.orEmpty()
+    if (logs.isEmpty()) return
+    VSpace(8)
+    Text(if (day == Repo.today()) "Today's log" else "That day's log", fontWeight = FontWeight.Medium)
+    logs.forEachIndexed { i, l ->
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+            Text(Format.time(l.minute), fontWeight = FontWeight.Bold, modifier = Modifier.width(64.dp))
+            Text(
+                when (h.kind) { Kind.AMOUNT -> "+${Format.amount(l.amount)} ${h.unit}"; Kind.QUIT -> "Slip"; Kind.YES_NO -> "Done" },
+                modifier = Modifier.weight(1f),
+            )
+            IconButton(onClick = { a.removeLog(h, day, i) }) {
+                Icon(Icons.Filled.Close, contentDescription = "Remove the ${Format.time(l.minute)} log")
+            }
+        }
+    }
 }

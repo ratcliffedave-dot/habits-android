@@ -146,6 +146,11 @@ class MainActivity : FragmentActivity() {
                 Screen.About -> AboutScreen(a)
                 Screen.Welcome -> WelcomeScreen(a)
             }
+            a.celebration.value?.let { c ->
+                Box(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 140.dp)) {
+                    habits.app.ui.CelebrationOverlay(c) { if (a.celebration.value?.id == c.id) a.celebration.value = null }
+                }
+            }
             SnackbarHost(a.snackbar, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 72.dp))
             if (fixedNews.isNotEmpty()) FixedDialog(fixedNews) {
                 Feedback.markTold(a.settings, fixedNews)

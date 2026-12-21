@@ -20,6 +20,8 @@ class Settings(context: Context) {
     var faith: Boolean get() = bool("faith", false); set(v) = setBool("faith", v)
 
     /** Show the current run of days on habits (hidden by default: strength is the main measure). */
+    /** The little reward animation after logging (Dave, 21 Dec 2026). Can be turned off. */
+    var celebrations: Boolean get() = bool("celebrations", true); set(v) = setBool("celebrations", v)
     var showStreaks: Boolean get() = bool("show_streaks", false); set(v) = setBool("show_streaks", v)
 
     var quietOn: Boolean get() = bool("quiet_on", true); set(v) = setBool("quiet_on", v)
