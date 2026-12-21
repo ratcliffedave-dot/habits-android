@@ -1,0 +1,110 @@
+package habits.app
+
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.test.core.app.ActivityScenario
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import habits.core.Habit
+import habits.core.Store
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/** Opens the real app with known data and walks the main screens. */
+@RunWith(AndroidJUnit4::class)
+class UiTest {
+    @get:Rule val rule = createEmptyComposeRule()
+    private val app: HabitsApp get() = ApplicationProvider.getApplicationContext()
+    private var scenario: ActivityScenario<MainActivity>? = null
+
+    private fun start(welcomed: Boolean = true, store: Store = Store()) {
+        app.settings.welcomed = welcomed
+        app.settings.appLock = false
+        app.repo.replace(store)
+        scenario = ActivityScenario.launch(MainActivity::class.java)
+    }
+
+    @After fun tearDown() { scenario?.close(); app.repo.replace(Store()) }
+
+    private val walk = Habit(id = "t-walk", name = "Go for a walk", area = "Fitness", created = Repo.today() - 3)
+
+    @Test fun firstRunShowsWelcomeAndSkipGoesToToday() {
+        start(welcomed = false)
+        rule.onNodeWithText("Build habits that stick").assertIsDisplayed()
+        rule.onNodeWithText("Skip").performClick()
+        rule.onNodeWithText("No habits yet").assertIsDisplayed()
+    }
+
+    @Test fun tickingAHabitMarksItDoneAndUndoes() {
+        start(store = Store(habits = listOf(walk)))
+        rule.onNodeWithText("Go for a walk").assertIsDisplayed()
+        rule.onNodeWithContentDescription("Mark done: Go for a walk").performClick()
+        rule.waitForIdle()
+        assertEquals(1.0, app.repo.store.value.entry("t-walk", Repo.today())?.value ?: 0.0, 0.0)
+        rule.onNodeWithContentDescription("Undo Go for a walk").performClick()
+        rule.waitForIdle()
+        assertEquals(0.0, app.repo.store.value.entry("t-walk", Repo.today())?.value ?: 0.0, 0.0)
+    }
+
+    @Test fun addAHabitFromTheLibrary() {
+        start()
+        rule.onNodeWithText("Add").performClick()
+        rule.onNodeWithText("Save habit").performClick()
+        rule.waitForIdle()
+        assertEquals(1, app.repo.store.value.habits.size)
+        rule.onNodeWithText(app.repo.store.value.habits[0].name).assertIsDisplayed()
+    }
+
+    @Test fun habitDetailOpensFromToday() {
+        start(store = Store(habits = listOf(walk)))
+        rule.onNodeWithText("Go for a walk").performClick()
+        rule.onAllNodesWithText("Habit strength").onFirst().assertIsDisplayed()
+        rule.onNodeWithContentDescription("Back").performClick()
+        rule.onNodeWithText("Go for a walk").assertIsDisplayed()
+    }
+
+    @Test fun reportScreenShowsDetailsBeforeSending() {
+        start()
+        rule.onNodeWithContentDescription("Menu", substring = true).performClick()
+        rule.onNodeWithText("Report a problem or suggest an idea").performClick()
+        rule.onAllNodesWithText("BlueLiner.apps@protonmail.com", substring = true).onFirst().assertIsDisplayed()
+    }
+
+    @Test fun reminderCheckOpens() {
+        start()
+        rule.onNodeWithContentDescription("Menu", substring = true).performClick()
+        rule.onNodeWithText("Reminder check").performClick()
+        rule.onAllNodesWithText("Notifications", substring = true).onFirst().assertIsDisplayed()
+    }
+
+    /** Nothing usable may sit under the phone's navigation bar; the BlueLiner band fills that space. */
+    @Test fun tabsSitAboveTheNavigationBar() {
+        start()
+        val band = rule.onNodeWithTag("brand-band").assertExists().getBoundsInRoot()
+        var navPx = 0
+        var density = 1f
+        scenario!!.onActivity {
+            navPx = ViewCompat.getRootWindowInsets(it.window.decorView)!!.getInsets(WindowInsetsCompat.Type.navigationBars()).bottom
+            density = it.resources.displayMetrics.density
+        }
+        val bandHeight = (band.bottom - band.top).value
+        assertTrue("band $bandHeight dp, nav bar ${navPx / density} dp", bandHeight + 0.5f >= navPx / density + 4f)
+        listOf("Today", "Habits", "Goals").forEach { tab ->
+            val b = rule.onNodeWithContentDescription(tab, substring = true).getBoundsInRoot()
+            assertTrue("$tab bottom ${b.bottom} is below band top ${band.top}", b.bottom <= band.top)
+        }
+    }
+}

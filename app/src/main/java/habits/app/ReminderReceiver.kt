@@ -88,7 +88,13 @@ object FireLog {
 
 /** Sets every reminder again after a restart, update, clock change or exact-alarm permission change. */
 class RescheduleReceiver : BroadcastReceiver() {
+    private val actions = setOf(
+        Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED, Intent.ACTION_TIME_CHANGED,
+        Intent.ACTION_TIMEZONE_CHANGED, "android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED",
+    )
+
     override fun onReceive(context: Context, intent: Intent) {
+        if (intent.action !in actions) return
         val app = context.applicationContext as HabitsApp
         Alarms.rescheduleAll(context, app.repo.store.value)
     }
