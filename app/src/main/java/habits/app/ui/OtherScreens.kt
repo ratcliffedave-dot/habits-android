@@ -322,7 +322,7 @@ fun ReportScreen(a: AppState) {
                 Text("Include app version and phone model")
             }
             if (details) Note(Feedback.details())
-            Note("This opens your email app with the message ready. Nothing is sent until you press send. We use your feedback to improve our service.", Modifier.padding(top = 8.dp))
+            Note("This opens your email app with the message ready, to ${c.getString(habits.app.R.string.feedback_email)}. Nothing is sent until you press send. We use your feedback to improve our service.", Modifier.padding(top = 8.dp))
             VSpace(16)
             BigButton("Write the email", enabled = text.isNotBlank()) {
                 val ref = Feedback.send(c, a.settings, kind, text, details)

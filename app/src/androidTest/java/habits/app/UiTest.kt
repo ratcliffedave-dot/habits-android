@@ -9,6 +9,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.test.core.app.ActivityScenario
@@ -62,7 +63,7 @@ class UiTest {
     @Test fun addAHabitFromTheLibrary() {
         start()
         rule.onNodeWithText("Add").performClick()
-        rule.onNodeWithText("Save habit").performClick()
+        rule.onNodeWithText("Save habit").performScrollTo().performClick()
         rule.waitForIdle()
         assertEquals(1, app.repo.store.value.habits.size)
         rule.onNodeWithText(app.repo.store.value.habits[0].name).assertIsDisplayed()
@@ -80,7 +81,7 @@ class UiTest {
         start()
         rule.onNodeWithContentDescription("Menu", substring = true).performClick()
         rule.onNodeWithText("Report a problem or suggest an idea").performClick()
-        rule.onAllNodesWithText("BlueLiner.apps@protonmail.com", substring = true).onFirst().assertIsDisplayed()
+        rule.onAllNodesWithText("BlueLiner.apps@protonmail.com", substring = true).onFirst().performScrollTo().assertIsDisplayed()
     }
 
     @Test fun reminderCheckOpens() {
