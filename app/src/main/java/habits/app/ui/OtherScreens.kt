@@ -111,26 +111,52 @@ fun GoalsScreen(a: AppState) {
     }
 }
 
-data class Check(val ok: Boolean, val name: String, val sub: String, val fix: (() -> Unit)? = null)
+data class Check(val id: String, val ok: Boolean, val name: String, val sub: String, val fix: (() -> Unit)? = null)
 
+/** The reminder settings that are off, by id, leaving out any the user chose to leave as they are. */
+fun reminderProblems(c: android.content.Context, left: Set<String>): List<String> = buildList {
+    if (!Alarms.notificationsAllowed(c)) add("notify")
+    if (!Alarms.canExact(c)) add("exact")
+    if (!Alarms.batteryUnrestricted(c)) add("battery")
+}.filterNot { it in left }
+
+/**
+ * Whether the menu shows the amber dot (Dave, 21 Dec 2026: dots drive people crazy). Only when a habit actually
+ * has a reminder, and only for problems the user hasn't chosen to leave as they are.
+ */
 @Composable
-fun remindersNeedFix(): Boolean {
+fun remindersNeedFix(a: AppState): Boolean {
     val c = LocalContext.current
-    var bad by remember { mutableStateOf(false) }
+    val store by a.repo.store.collectAsState()
+    var problems by remember { mutableStateOf(emptyList<String>()) }
     LifecycleResumeEffect(Unit) {
-        bad = !Alarms.notificationsAllowed(c) || !Alarms.canExact(c) || !Alarms.batteryUnrestricted(c)
+        problems = reminderProblems(c, emptySet())
         onPauseOrDispose {}
     }
-    return bad
+    val anyReminders = store.habits.any { !it.paused && (it.reminder.mode != habits.core.RemindMode.OFF || it.reminder.smart) }
+    val left = a.settings.leftAsIs // read each time, so leaving one clears the dot straight away
+    return anyReminders && problems.any { it !in left }
+}
+
+/** Opens the screen where the user sets Habits' battery use to Unrestricted, with a fallback that always exists. */
+private fun openBatterySettings(c: android.content.Context) {
+    val tries = listOf(
+        // Android 12+: the app's own page has "App battery usage" > Unrestricted.
+        Intent(AndroidSettings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + c.packageName)),
+        Intent(AndroidSettings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS),
+    )
+    for (i in tries) {
+        if (runCatching { c.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess) return
+    }
 }
 
 @Composable
 fun MenuScreen(a: AppState) {
-    val fix = remindersNeedFix()
+    val fix = remindersNeedFix(a)
     Column(Modifier.fillMaxSize()) {
         Header("BlueLiner Habits", "Settings and help", onBack = { a.back() })
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-            MenuRow("Reminder check", if (fix) "Something may delay your reminders" else "Everything looks right", badge = if (fix) "1 to fix" else null) { a.go(Screen.RemCheck) }
+            MenuRow("Reminder check", if (fix) "Something may delay your reminders" else "Reminder settings checked", badge = if (fix) "To check" else null) { a.go(Screen.RemCheck) }
             MenuRow("Backup and export", backupLine(a)) { a.go(Screen.Backup) }
             MenuRow("Settings", "Quiet hours, app lock, streaks, Faith area") { a.go(Screen.Settings) }
             MenuRow("Report a problem or suggest an idea", "You see exactly what is sent") { a.go(Screen.Report) }
@@ -156,33 +182,36 @@ fun RemCheckScreen(a: AppState) {
     var tick by remember { mutableIntStateOf(0) }
     LifecycleResumeEffect(Unit) { tick++; onPauseOrDispose {} }
     var tested by remember { mutableStateOf(false) }
+    var left by remember { mutableStateOf(a.settings.leftAsIs) }
     val notify = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { tick++ }
     val checks = remember(tick) {
         val fires = FireLog.recent(c)
         val onTime = fires.count { it.second - it.first <= FireLog.LATE_MS }
         listOf(
-            Check(Alarms.notificationsAllowed(c), "Notifications allowed", if (Alarms.notificationsAllowed(c)) "Habits can show reminders." else "Reminders can't show until you allow notifications.") {
+            Check("notify", Alarms.notificationsAllowed(c), "Notifications allowed", if (Alarms.notificationsAllowed(c)) "Habits can show reminders." else "Reminders can't show until you allow notifications.") {
                 if (Build.VERSION.SDK_INT >= 33) notify.launch(Manifest.permission.POST_NOTIFICATIONS)
                 else c.startActivity(Intent(AndroidSettings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(AndroidSettings.EXTRA_APP_PACKAGE, c.packageName))
             },
-            Check(Alarms.canExact(c), "Alarms and reminders allowed", if (Alarms.canExact(c)) "Reminders come at the exact time, even in sleep mode." else "Without this, Android may send reminders a few minutes late. Tap Fix, then allow it.") {
+            Check("exact", Alarms.canExact(c), "Alarms and reminders allowed", if (Alarms.canExact(c)) "Reminders come at the exact time, even in sleep mode." else "Without this, Android may send reminders a few minutes late. Tap Fix, then allow it.") {
                 if (Build.VERSION.SDK_INT >= 31) c.startActivity(Intent(AndroidSettings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:" + c.packageName)))
             },
-            Check(Alarms.batteryUnrestricted(c), "Battery: " + if (Alarms.batteryUnrestricted(c)) "Unrestricted" else "Optimised", if (Alarms.batteryUnrestricted(c)) "The phone won't pause Habits." else "Your phone may hold reminders back. Tap Fix, then choose Allow (or Unrestricted).") {
-                @Suppress("BatteryLife")
-                c.startActivity(Intent(AndroidSettings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:" + c.packageName)))
+            Check("battery", Alarms.batteryUnrestricted(c), "Battery: " + if (Alarms.batteryUnrestricted(c)) "Unrestricted" else "Optimised",
+                if (Alarms.batteryUnrestricted(c)) "The phone won't pause Habits." else "Most reminders still arrive on time. If any come late, tap Fix, then Battery (or App battery usage) and choose Unrestricted.") {
+                openBatterySettings(c)
             },
-            Check(true, "Your phone maker's sleeping apps", "Some phones (Samsung, Xiaomi, Huawei and others) have their own list of apps put to sleep. If reminders are late, check Habits isn't on it: dontkillmyapp.com has steps for each make.") { open(c, "https://dontkillmyapp.com") },
-            Check(fires.isEmpty() || onTime == fires.size, if (fires.isEmpty()) "No reminders in the last 7 days yet" else "Last 7 days: $onTime of ${fires.size} on time",
+            Check("oem", true, "Your phone maker's sleeping apps", "Some phones (Samsung, Xiaomi, Huawei and others) have their own list of apps put to sleep. If reminders are late, check Habits isn't on it: dontkillmyapp.com has steps for each make.") { open(c, "https://dontkillmyapp.com") },
+            Check("ontime", fires.isEmpty() || onTime == fires.size, if (fires.isEmpty()) "No reminders in the last 7 days yet" else "Last 7 days: $onTime of ${fires.size} on time",
                 if (fires.isEmpty() || onTime == fires.size) "Habits checks every reminder against when it was due." else "${fires.size - onTime} came more than 3 minutes late. Fix the items above, then send a test."),
         )
     }
     Column(Modifier.fillMaxSize()) {
-        Header("Reminder check", if (checks.take(3).all { it.ok }) "All good" else "${checks.take(3).count { !it.ok }} to fix", onBack = { a.back() })
+        val open = checks.take(3).count { !it.ok && it.id !in left }
+        Header("Reminder check", if (open == 0) "All good" else "$open to check", onBack = { a.back() })
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(16.dp)) {
             Note("Phones can stop reminders to save battery. This screen checks every setting that matters and takes you straight to the one to fix.")
             checks.forEach { ch ->
-                Panel(Modifier.padding(top = 12.dp), color = if (ch.ok) Color(0xFFEEF4EC) else Color(0xFFFCEBCF)) {
+                Panel(Modifier.padding(top = 12.dp), color = if (ch.ok) Color(0xFFEEF4EC) else if (ch.id in left) Color(0xFFEDEEF1) else Color(0xFFFCEBCF)) {
+                  Column {
                     Row(verticalAlignment = Alignment.Top) {
                         Box(Modifier.size(28.dp), contentAlignment = Alignment.Center) {
                             Surface(shape = CircleShape, color = if (ch.ok) Color(0xFF2E6B3A) else Color(0xFF8A5300), modifier = Modifier.size(28.dp)) {
@@ -193,9 +222,16 @@ fun RemCheckScreen(a: AppState) {
                             Text(ch.name, fontSize = 16.sp, fontWeight = FontWeight.Medium, color = Color(0xFF14213D))
                             Text(ch.sub, fontSize = 13.sp, color = Color(0xFF3D4659))
                         }
-                        if (!ch.ok && ch.fix != null) Button(onClick = ch.fix, modifier = Modifier.heightIn(min = 44.dp)) { Text("Fix") }
-                        else if (ch.ok && ch.fix != null && ch.name.startsWith("Your phone")) TextButton(onClick = ch.fix) { Text("Steps") }
+                        if (!ch.ok && ch.fix != null && ch.id !in left) Button(onClick = ch.fix, modifier = Modifier.heightIn(min = 44.dp)) { Text("Fix") }
+                        else if (ch.ok && ch.fix != null && ch.id == "oem") TextButton(onClick = ch.fix) { Text("Steps") }
                     }
+                    if (!ch.ok && ch.id in listOf("notify", "exact", "battery")) {
+                        if (ch.id in left) Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text("You chose to leave this as it is.", fontSize = 13.sp, color = Color(0xFF3D4659), modifier = Modifier.weight(1f))
+                            TextButton(onClick = { left = left - ch.id; a.settings.leftAsIs = left }, modifier = Modifier.heightIn(min = 48.dp)) { Text("Show again") }
+                        } else TextButton(onClick = { left = left + ch.id; a.settings.leftAsIs = left }, modifier = Modifier.heightIn(min = 48.dp)) { Text("Leave it as it is", color = Color(0xFF14213D)) }
+                    }
+                  }
                 }
             }
             VSpace(18)

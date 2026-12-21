@@ -107,6 +107,24 @@ class UiTest {
         rule.onAllNodesWithText("Notifications", substring = true).onFirst().assertIsDisplayed()
     }
 
+    @Test fun leavingReminderSettingsAsTheyAreClearsTheMenuDot() {
+        app.settings.leftAsIs = emptySet()
+        val remind = walk.copy(reminder = habits.core.Reminder(habits.core.RemindMode.ONCE))
+        start(store = Store(habits = listOf(remind)))
+        rule.onNodeWithContentDescription("Menu", substring = true).performClick()
+        rule.onNodeWithText("Reminder check").performClick()
+        // Leave every setting that is off as it is (the emulator may have any of them off).
+        while (rule.onAllNodesWithText("Leave it as it is").fetchSemanticsNodes().isNotEmpty()) {
+            rule.onAllNodesWithText("Leave it as it is").onFirst().performScrollTo().performClick()
+            rule.waitForIdle()
+        }
+        rule.onNodeWithContentDescription("Back").performClick()
+        rule.onNodeWithText("To check").assertDoesNotExist()
+        rule.onNodeWithContentDescription("Back").performClick()
+        rule.onNodeWithContentDescription("Menu").assertExists()
+        app.settings.leftAsIs = emptySet()
+    }
+
     /** Nothing usable may sit under the phone's navigation bar; the BlueLiner band fills that space. */
     @Test fun tabsSitAboveTheNavigationBar() {
         start()

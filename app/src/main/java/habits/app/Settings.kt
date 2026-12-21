@@ -14,6 +14,11 @@ class Settings(context: Context) {
     private fun str(key: String): String? = prefs.getString(key, null)
     private fun setStr(key: String, v: String?) = prefs.edit().putString(key, v).apply()
 
+    /** Reminder-check items the user chose to leave as they are: they no longer light the menu dot. */
+    var leftAsIs: Set<String>
+        get() = (str("left_as_is") ?: "").split(',').filter { it.isNotBlank() }.toSet()
+        set(v) = setStr("left_as_is", v.joinToString(","))
+
     var appLock: Boolean get() = bool("app_lock", false); set(v) = setBool("app_lock", v)
 
     /** Show the optional Faith area in the habit library. */

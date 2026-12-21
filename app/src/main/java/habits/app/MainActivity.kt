@@ -126,7 +126,7 @@ class MainActivity : FragmentActivity() {
         }
 
         BackHandler(enabled = a.stack.size > 1) { a.back() }
-        val needsFix = remindersNeedFix()
+        val needsFix = remindersNeedFix(a)
 
         Box(Modifier.fillMaxSize()) {
             when (val s = a.screen) {
