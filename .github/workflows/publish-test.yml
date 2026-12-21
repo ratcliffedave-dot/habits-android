@@ -1,0 +1,40 @@
+name: Publish test build
+
+# Puts the APK from a build that passed on all 7 Android versions on the "test-build" page, so it can be
+# installed on a phone without signing in. Test builds only: not a store release (Dave, 21 Dec 2026).
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: "Build and test run whose APK passed on all 7 Android versions"
+        required: true
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - name: Check every job in that run passed
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          bad=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/${{ inputs.run_id }}/jobs?per_page=100" --jq '[.jobs[] | select(.conclusion != "success")] | length')
+          count=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/${{ inputs.run_id }}/jobs?per_page=100" --jq '[.jobs[] | select(.name | startswith("device-tests"))] | length')
+          echo "device test jobs: $count, not passed: $bad"
+          test "$bad" = 0 && test "$count" = 7
+      - name: Get the APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run download ${{ inputs.run_id }} -R "$GITHUB_REPOSITORY" -n habits-debug-apk -D apk
+      - name: Publish test build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/${{ inputs.run_id }}" --jq .head_sha)
+          cp apk/app-debug.apk BlueLiner-Habits-test.apk
+          gh release delete test-build -R "$GITHUB_REPOSITORY" --yes --cleanup-tag || true
+          gh release create test-build BlueLiner-Habits-test.apk -R "$GITHUB_REPOSITORY" --prerelease --target "$sha" \
+            --title "Test build (not for the Play Store)" \
+            --notes "Test build ${sha::7}, passed on Android 8.0, 10, 12, 13, 14, 15 and 16. For testing only."
