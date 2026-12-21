@@ -11,7 +11,8 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
+import androidx.compose.ui.draw.shadow
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -46,7 +47,6 @@ import androidx.compose.material.icons.filled.ThumbUp
 import androidx.compose.material.icons.filled.WbSunny
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -81,17 +81,18 @@ private val ThumbGold = Color(0xFFE0A526)
 /**
  * A small card that pops up above the tabs after a log: a picture for the activity (a glass filling for water,
  * a runner for a run, a dumbbell for the gym...), a cheer and what was logged. A thumbs up and confetti when the
- * day's target is reached. It doesn't block the screen, goes by itself, and a tap closes it.
+ * day's target is reached. It doesn't block the screen: taps pass through, and it goes by itself.
  */
 @Composable
 fun CelebrationOverlay(c: Celebration, onGone: () -> Unit) {
     LaunchedEffect(c.id) { delay(if (c.done) 2600 else 1900); onGone() }
     val pop = remember(c.id) { Animatable(0.6f) }
     LaunchedEffect(c.id) { pop.animateTo(1f, spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMediumLow)) }
-    Surface(
-        shape = RoundedCornerShape(22.dp), color = MaterialTheme.colorScheme.surface, shadowElevation = 10.dp, tonalElevation = 2.dp,
-        modifier = Modifier.padding(horizontal = 24.dp).fillMaxWidth().graphicsLayer { scaleX = pop.value; scaleY = pop.value }
-            .clickable(onClick = onGone).testTag("celebration")
+    // A plain box with no touch handling, so taps go straight through to the habit underneath (log again, undo).
+    Box(
+        Modifier.padding(horizontal = 24.dp).fillMaxWidth().graphicsLayer { scaleX = pop.value; scaleY = pop.value }
+            .shadow(10.dp, RoundedCornerShape(22.dp)).background(MaterialTheme.colorScheme.surface, RoundedCornerShape(22.dp))
+            .testTag("celebration")
             .semantics { liveRegion = LiveRegionMode.Polite; contentDescription = "${c.title} ${c.line}" },
     ) {
         Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
