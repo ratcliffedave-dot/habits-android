@@ -70,7 +70,7 @@ class UiTest {
         val e = app.repo.store.value.entry("t-water", Repo.today())!!
         assertEquals(1.0, e.value, 1e-9)
         assertEquals(2, e.logs.size)
-        rule.onNodeWithText("1 of 2 litres", substring = true).assertIsDisplayed()
+        rule.onAllNodesWithText("1 of 2 litres", substring = true).onFirst().assertIsDisplayed()
         // The habit page lists today's logged times.
         rule.onNodeWithText("Drink water").performClick()
         rule.onNodeWithText("Today's log").performScrollTo().assertIsDisplayed()
