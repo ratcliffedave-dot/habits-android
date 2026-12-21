@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Brand: BlueLiner Apps (never "Blueliner" alone: a US agency trades under that name). The app id is in gradle.properties.
+         feedback_email: the BlueLiner Apps support inbox. -->
+    <string name="app_name">BlueLiner Habits</string>
+    <string name="brand_name">BlueLiner Apps</string>
+    <string name="feedback_email">BlueLiner.apps@protonmail.com</string>
+</resources>
