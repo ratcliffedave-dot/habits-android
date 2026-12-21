@@ -1,0 +1,1325 @@
+{
+ "checked": "Dec 2026",
+ "note": "Smart review content: questions, ideas and Read up on it signposts. Research library: research/habits-signposts/habits-signposts-2026-12-21.md (project files). Re-check every 2 months: every link, every helpline number and hours, new guidance. A person approves each change.",
+ "reasons": [
+  {
+   "id": "forgot",
+   "label": "Forgot",
+   "for": "do"
+  },
+  {
+   "id": "time",
+   "label": "No time",
+   "for": "do"
+  },
+  {
+   "id": "feel",
+   "label": "Didn't feel like it",
+   "for": "do"
+  },
+  {
+   "id": "hard",
+   "label": "Too hard",
+   "for": "do"
+  },
+  {
+   "id": "life",
+   "label": "Life got in the way",
+   "for": "do"
+  },
+  {
+   "id": "ill",
+   "label": "Ill or hurt",
+   "for": "do"
+  },
+  {
+   "id": "mood",
+   "label": "Stress or low mood",
+   "for": "all"
+  },
+  {
+   "id": "craving",
+   "label": "Cravings or urges",
+   "for": "quit"
+  },
+  {
+   "id": "buying",
+   "label": "Buying more",
+   "for": "quit"
+  },
+  {
+   "id": "others",
+   "label": "Around others who do it",
+   "for": "quit"
+  },
+  {
+   "id": "withdrawal",
+   "label": "Withdrawal",
+   "for": "quit"
+  },
+  {
+   "id": "unsure",
+   "label": "Not sure I want to stop completely",
+   "for": "quit"
+  }
+ ],
+ "paths": {
+  "forgot": {
+   "q": "Did the reminder come?",
+   "options": [
+    {
+     "label": "Yes, but I ignored it",
+     "ideas": [
+      {
+       "id": "anchor",
+       "t": "Tie it to something you already do",
+       "why": "Write it as a plan: \"After I ..., I will {habit}.\" If-then plans clearly raise follow-through."
+      },
+      {
+       "id": "move",
+       "t": "Move the reminder to a better moment",
+       "why": "Pick a time when you can actually do it, not one you'll swipe away.",
+       "act": "move"
+      }
+     ]
+    },
+    {
+     "label": "No, or I don't have one",
+     "ideas": [
+      {
+       "id": "remcheck",
+       "t": "Run the reminder check",
+       "why": "Battery saving can hold reminders back. The check finds the setting to fix.",
+       "act": "remcheck"
+      },
+      {
+       "id": "remon",
+       "t": "Turn on a reminder",
+       "why": "A nudge at the right moment helps until the habit runs on its own.",
+       "act": "move"
+      }
+     ]
+    }
+   ]
+  },
+  "time": {
+   "q": "Is it the whole thing, or getting started?",
+   "options": [
+    {
+     "label": "The whole thing",
+     "ideas": [
+      {
+       "id": "smaller",
+       "t": "Make it smaller for 2 weeks",
+       "why": "A short version still counts and keeps the habit alive. You can raise it again any time.",
+       "act": "smaller"
+      },
+      {
+       "id": "split",
+       "t": "Split it into short bits",
+       "why": "Two or three short goes through the day add up just the same."
+      }
+     ]
+    },
+    {
+     "label": "Getting started",
+     "ideas": [
+      {
+       "id": "fixed",
+       "t": "Give it a fixed time and place",
+       "why": "Habits form fastest on a cue you meet every day, at the same time and place."
+      },
+      {
+       "id": "prep",
+       "t": "Get ready the night before",
+       "why": "Lay out what you need, so starting takes seconds."
+      }
+     ]
+    }
+   ]
+  },
+  "feel": {
+   "q": "Is it starting that's hard, or once you've started?",
+   "options": [
+    {
+     "label": "Starting",
+     "ideas": [
+      {
+       "id": "start5",
+       "t": "Just start for 5 minutes, then decide",
+       "why": "Starting is usually the hardest part. Once you've begun, carrying on is easier."
+      },
+      {
+       "id": "easier",
+       "t": "Make the first step easier",
+       "why": "Making the start easier works better than relying on willpower."
+      }
+     ]
+    },
+    {
+     "label": "Once I've started",
+     "ideas": [
+      {
+       "id": "bundle",
+       "t": "Pair it with something you enjoy",
+       "why": "Save a favourite podcast or playlist for this habit only. It made people stick at the gym more."
+      },
+      {
+       "id": "why",
+       "t": "Write down why it matters to you",
+       "why": "Your own reason shows on the habit when it's hard going.",
+       "act": "why"
+      }
+     ]
+    }
+   ]
+  },
+  "hard": {
+   "q": "Is the target too big, or is something in the way?",
+   "options": [
+    {
+     "label": "The target's too big",
+     "ideas": [
+      {
+       "id": "smaller",
+       "t": "Lower the target for 2 weeks",
+       "why": "Small steps build the habit faster than big ones. Progress so far is kept.",
+       "act": "smaller"
+      },
+      {
+       "id": "buildup",
+       "t": "Build up slowly",
+       "why": "Add a little each week once it feels easy."
+      }
+     ]
+    },
+    {
+     "label": "Something's in the way",
+     "ideas": [
+      {
+       "id": "obstacle",
+       "t": "Remove one obstacle tonight",
+       "why": "Change what's around you: put things where you'll see them, and hide what gets in the way."
+      },
+      {
+       "id": "company",
+       "t": "Ask someone to join you",
+       "why": "Company makes it more fun and harder to skip."
+      }
+     ]
+    }
+   ]
+  },
+  "life": {
+   "q": "Is the change for good, or for now?",
+   "options": [
+    {
+     "label": "For good",
+     "ideas": [
+      {
+       "id": "newdays",
+       "t": "Set new days or times",
+       "why": "A change of routine is a good moment to start afresh.",
+       "act": "move"
+      },
+      {
+       "id": "newanchor",
+       "t": "Tie it to the new routine",
+       "why": "For example: \"After I drop the children off, I will {habit}.\""
+      }
+     ]
+    },
+    {
+     "label": "For now",
+     "ideas": [
+      {
+       "id": "pause",
+       "t": "Pause it for a week",
+       "why": "No penalty. Your strength stays as it is.",
+       "act": "pause7"
+      },
+      {
+       "id": "minimum",
+       "t": "Keep a minimum version going",
+       "why": "On busy days a tiny version keeps the habit ticking over."
+      }
+     ]
+    }
+   ]
+  },
+  "ill": {
+   "q": "Is it getting better?",
+   "options": [
+    {
+     "label": "Yes, slowly",
+     "ideas": [
+      {
+       "id": "gentle",
+       "t": "Swap to a gentle version",
+       "why": "Only if you feel up to it."
+      },
+      {
+       "id": "smaller",
+       "t": "Restart smaller",
+       "why": "Build back up over 2 weeks.",
+       "act": "smaller"
+      }
+     ]
+    },
+    {
+     "label": "No, or not sure",
+     "ideas": [
+      {
+       "id": "pause",
+       "t": "Pause it until you're better",
+       "why": "No penalty, and your progress is kept.",
+       "act": "pause7"
+      },
+      {
+       "id": "gp",
+       "t": "Speak to a GP or pharmacist",
+       "why": "If it isn't getting better, get it checked."
+      }
+     ]
+    }
+   ]
+  },
+  "mood": {
+   "q": "Is it stress, or low mood?",
+   "options": [
+    {
+     "label": "Stress",
+     "ideas": [
+      {
+       "id": "walkout",
+       "t": "Swap to a 10-minute walk outside",
+       "why": "Being active eases stress, and a short walk still counts."
+      },
+      {
+       "id": "writedown",
+       "t": "Write down what's on your mind",
+       "why": "Then pick the one thing you can change, and let the rest wait."
+      }
+     ]
+    },
+    {
+     "label": "Low mood",
+     "ideas": [
+      {
+       "id": "rest",
+       "t": "Make today a rest day",
+       "why": "Being kind to yourself helps you come back to it.",
+       "act": "rest"
+      },
+      {
+       "id": "talk",
+       "t": "Talk to someone you trust",
+       "why": "If low mood lasts more than 2 weeks, see your GP."
+      }
+     ]
+    }
+   ]
+  },
+  "craving": {
+   "q": "When do the urges hit hardest?",
+   "options": [
+    {
+     "label": "After meals, drinks or routines",
+     "ideas": [
+      {
+       "id": "changeroutine",
+       "t": "Change the routine around it",
+       "why": "Swap the cue: a walk after meals, a different drink, a new route. If-then plans help."
+      },
+      {
+       "id": "helper",
+       "t": "Use the craving helper",
+       "why": "Urges usually pass within a few minutes. The helper times it with you.",
+       "act": "craving"
+      }
+     ]
+    },
+    {
+     "label": "When stressed or bored",
+     "ideas": [
+      {
+       "id": "walkoff",
+       "t": "Walk it off: 5 to 15 minutes",
+       "why": "For cigarettes, a short walk eased cravings for up to 50 minutes. It has the strongest evidence of any quick fix."
+      },
+      {
+       "id": "breathe",
+       "t": "Try 4-5-6 breathing",
+       "why": "In for 4, hold for 5, out for 6. The helper guides you.",
+       "act": "craving"
+      }
+     ]
+    }
+   ]
+  },
+  "buying": {
+   "q": "When do you buy?",
+   "options": [
+    {
+     "label": "On my usual route or routine",
+     "ideas": [
+      {
+       "id": "route",
+       "t": "Change your route past the shop",
+       "why": "Avoid the cue rather than fight it."
+      },
+      {
+       "id": "card",
+       "t": "Don't carry a card or cash there",
+       "why": "A little friction makes it much less likely."
+      }
+     ]
+    },
+    {
+     "label": "When I run out, or on impulse",
+     "ideas": [
+      {
+       "id": "delay",
+       "t": "Wait 30 minutes, then decide",
+       "why": "Delay, distract, breathe, drink water. Urges fade if you wait."
+      },
+      {
+       "id": "nobulk",
+       "t": "Don't stock up",
+       "why": "If it isn't in the house, it takes effort to have it."
+      }
+     ]
+    }
+   ]
+  },
+  "others": {
+   "q": "Is it being offered, or seeing others do it?",
+   "options": [
+    {
+     "label": "Being offered",
+     "ideas": [
+      {
+       "id": "answer",
+       "t": "Have your answer ready",
+       "why": "\"No thanks, I've stopped.\" Saying it the same way each time makes it easy."
+      },
+      {
+       "id": "tell",
+       "t": "Tell people your plan",
+       "why": "Friends are more likely to help when they know."
+      }
+     ]
+    },
+    {
+     "label": "Seeing others do it",
+     "ideas": [
+      {
+       "id": "breaks",
+       "t": "Take breaks at a different time or place",
+       "why": "Being around it is one of the biggest triggers."
+      },
+      {
+       "id": "people",
+       "t": "Spend more time with people who don't",
+       "why": "Support from others makes stopping easier."
+      }
+     ]
+    }
+   ]
+  },
+  "withdrawal": {
+   "q": "What's hardest right now?",
+   "options": [
+    {
+     "label": "Irritable or restless",
+     "ideas": [
+      {
+       "id": "walkoff",
+       "t": "Walk it off: 5 to 15 minutes",
+       "why": "Activity eases cravings and low mood."
+      },
+      {
+       "id": "passes",
+       "t": "Remember it passes",
+       "why": "Withdrawal is worst in the first few weeks, then eases."
+      }
+     ]
+    },
+    {
+     "label": "Poor sleep or hunger",
+     "ideas": [
+      {
+       "id": "snacks",
+       "t": "Keep healthy snacks ready",
+       "why": "Fruit, popcorn or mints help with the munchies."
+      },
+      {
+       "id": "winddown",
+       "t": "Wind down without screens",
+       "why": "An hour without screens before bed helps sleep."
+      }
+     ]
+    }
+   ]
+  },
+  "unsure": {
+   "q": "Would cutting down first suit you better?",
+   "options": [
+    {
+     "label": "Yes, cut down first",
+     "ideas": [
+      {
+       "id": "cutdown",
+       "t": "Set a daily limit that drops each week",
+       "why": "Cutting down first works about as well as stopping in one go, as long as you set a stop date.",
+       "act": "limit"
+      },
+      {
+       "id": "stopdate",
+       "t": "Pick a stop date",
+       "why": "For smoking, NHS guidance says normally within 6 weeks of starting to cut down."
+      }
+     ]
+    },
+    {
+     "label": "I'd like help to stop",
+     "ideas": [
+      {
+       "id": "aids",
+       "t": "Look at the help available",
+       "why": "Free local services and aids make stopping more likely. See Read up on it below."
+      },
+      {
+       "id": "buddy",
+       "t": "Find a quit buddy",
+       "why": "Someone to call when it's hard."
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "areaPaths": {
+  "Fitness": {
+   "feel": {
+    "q": "Is it starting that's hard, or once you've started?",
+    "options": [
+     {
+      "label": "Starting",
+      "ideas": [
+       {
+        "id": "kiton",
+        "t": "Just put your kit on and stretch for 2 minutes",
+        "why": "Then decide. Once you've started, carrying on is much easier."
+       },
+       {
+        "id": "kitout",
+        "t": "Put your kit out the night before",
+        "why": "Making the start easier beats relying on willpower."
+       }
+      ]
+     },
+     {
+      "label": "Once I've started",
+      "ideas": [
+       {
+        "id": "bundle",
+        "t": "Save a podcast or playlist for workouts only",
+        "why": "Pairing exercise with something you enjoy helped people go more often."
+       },
+       {
+        "id": "company",
+        "t": "Train with a friend or a group",
+        "why": "Company makes it more fun and harder to skip."
+       }
+      ]
+     }
+    ]
+   },
+   "hard": {
+    "q": "What makes it hard?",
+    "options": [
+     {
+      "label": "It's too much",
+      "ideas": [
+       {
+        "id": "smaller",
+        "t": "Lower the target for 2 weeks",
+        "why": "Short bouts still count. Every minute of activity counts.",
+        "act": "smaller"
+       },
+       {
+        "id": "c25k",
+        "t": "Try a build-up plan such as Couch to 5K",
+        "why": "The free NHS plan starts with 1-minute runs, and you can repeat any week."
+       }
+      ]
+     },
+     {
+      "label": "Out of breath or sore",
+      "ideas": [
+       {
+        "id": "talktest",
+        "t": "Slow down: use the talk test",
+        "why": "At a moderate pace you can talk, but not sing."
+       },
+       {
+        "id": "gentler",
+        "t": "Try something gentler for a while",
+        "why": "Swimming, cycling or a brisk walk are easier on joints."
+       }
+      ]
+     }
+    ]
+   }
+  },
+  "Health and body": {
+   "feel": {
+    "q": "Do you forget, or not fancy it?",
+    "options": [
+     {
+      "label": "I forget",
+      "ideas": [
+       {
+        "id": "visible",
+        "t": "Keep it where you'll see it",
+        "why": "A bottle on the desk, pills next to the kettle."
+       },
+       {
+        "id": "meals",
+        "t": "Tie it to meals",
+        "why": "Meals are cues you meet every day."
+       }
+      ]
+     },
+     {
+      "label": "I don't fancy it",
+      "ideas": [
+       {
+        "id": "swap",
+        "t": "Make it nicer",
+        "why": "Sparkling water, a slice of lemon, frozen fruit in a smoothie."
+       },
+       {
+        "id": "smaller",
+        "t": "Lower the target for 2 weeks",
+        "why": "Then build up.",
+        "act": "smaller"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  "Sleep": {
+   "feel": {
+    "q": "Is it getting to bed, or getting to sleep?",
+    "options": [
+     {
+      "label": "Getting to bed",
+      "ideas": [
+       {
+        "id": "winddown",
+        "t": "Set a wind-down reminder an hour before",
+        "why": "No screens for the last hour helps you sleep.",
+        "act": "move"
+       },
+       {
+        "id": "phoneout",
+        "t": "Charge your phone outside the bedroom",
+        "why": "It removes the biggest reason to stay up."
+       }
+      ]
+     },
+     {
+      "label": "Getting to sleep",
+      "ideas": [
+       {
+        "id": "worries",
+        "t": "Write tomorrow's worries down",
+        "why": "Get them out of your head and onto paper."
+       },
+       {
+        "id": "getup",
+        "t": "If you're awake after 20 minutes, get up",
+        "why": "Do something calm, then try again. Keep the same wake time every day."
+       }
+      ]
+     }
+    ]
+   }
+  },
+  "Mind and wellbeing": {
+   "feel": {
+    "q": "Too busy, or does it feel pointless?",
+    "options": [
+     {
+      "label": "Too busy",
+      "ideas": [
+       {
+        "id": "oneminute",
+        "t": "Do a 1-minute version",
+        "why": "Some practice beats none. People manage about two thirds of what they plan, and that's fine."
+       },
+       {
+        "id": "anchor",
+        "t": "Tie it to your morning drink",
+        "why": "A daily cue makes it automatic."
+       }
+      ]
+     },
+     {
+      "label": "Feels pointless",
+      "ideas": [
+       {
+        "id": "notright",
+        "t": "You can't do it wrong",
+        "why": "A busy mind is normal. Notice the thought, name it, and come back."
+       },
+       {
+        "id": "why",
+        "t": "Write down why you started",
+        "why": "Your reason shows on the habit.",
+        "act": "why"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  "Learning and growth": {
+   "feel": {
+    "q": "Too tired, too hard, or no clear next step?",
+    "options": [
+     {
+      "label": "Too tired",
+      "ideas": [
+       {
+        "id": "earlier",
+        "t": "Move it earlier in the day",
+        "why": "Do it before you're worn out.",
+        "act": "move"
+       },
+       {
+        "id": "smaller",
+        "t": "Do a 5-minute version",
+        "why": "Little and often beats cramming.",
+        "act": "smaller"
+       }
+      ]
+     },
+     {
+      "label": "No clear next step",
+      "ideas": [
+       {
+        "id": "nextstep",
+        "t": "Set tomorrow's first step tonight",
+        "why": "Know the next page, lesson or exercise before you start."
+       },
+       {
+        "id": "testself",
+        "t": "Test yourself instead of rereading",
+        "why": "Self-testing and spacing practice out work best. Rereading and highlighting work least."
+       }
+      ]
+     }
+    ]
+   }
+  },
+  "Work and focus": {
+   "feel": {
+    "q": "Interruptions, an unclear task, or dread?",
+    "options": [
+     {
+      "label": "Interruptions",
+      "ideas": [
+       {
+        "id": "phoneaway",
+        "t": "Put your phone in another room",
+        "why": "A little friction keeps you on task."
+       },
+       {
+        "id": "timer",
+        "t": "Work in 15-minute blocks",
+        "why": "Short timed blocks are easier to protect."
+       }
+      ]
+     },
+     {
+      "label": "Unclear or dreaded",
+      "ideas": [
+       {
+        "id": "firststep",
+        "t": "Write the first tiny step",
+        "why": "Even \"open the file\" counts. Start before you feel ready."
+       },
+       {
+        "id": "forgive",
+        "t": "Go easy on yourself",
+        "why": "Putting things off is about feelings, not laziness. Forgiving yourself made people put things off less."
+       }
+      ]
+     }
+    ]
+   }
+  },
+  "Home and chores": {
+   "feel": {
+    "q": "Too big, or keep putting it off?",
+    "options": [
+     {
+      "label": "Too big",
+      "ideas": [
+       {
+        "id": "onedrawer",
+        "t": "Do one small area",
+        "why": "One drawer, one shelf. Keep, give or bin."
+       },
+       {
+        "id": "tenmin",
+        "t": "Set a 10-minute timer",
+        "why": "Stop when it rings. It often turns into more."
+       }
+      ]
+     },
+     {
+      "label": "Keep putting it off",
+      "ideas": [
+       {
+        "id": "music",
+        "t": "Do it to music or a podcast",
+        "why": "Pair it with something you enjoy."
+       },
+       {
+        "id": "anchor",
+        "t": "Tie it to a daily cue",
+        "why": "For example: \"After dinner, I will {habit}.\""
+       }
+      ]
+     }
+    ]
+   }
+  },
+  "Money": {
+   "feel": {
+    "q": "Forgetting, or avoiding looking?",
+    "options": [
+     {
+      "label": "Forgetting",
+      "ideas": [
+       {
+        "id": "auto",
+        "t": "Make it automatic on payday",
+        "why": "A standing order into savings and direct debits for bills."
+       },
+       {
+        "id": "weekly",
+        "t": "Same 5 minutes each week",
+        "why": "Pick a time, then do something nice afterwards."
+       }
+      ]
+     },
+     {
+      "label": "Avoiding looking",
+      "ideas": [
+       {
+        "id": "onefolder",
+        "t": "Keep all money papers in one place",
+        "why": "It makes the job smaller."
+       },
+       {
+        "id": "freeadvice",
+        "t": "Get free advice if it feels too much",
+        "why": "Debt advice is free. Never pay a company to deal with debts."
+       }
+      ]
+     }
+    ]
+   }
+  },
+  "People and family": {
+   "feel": {
+    "q": "Time, or awkward to start?",
+    "options": [
+     {
+      "label": "Time",
+      "ideas": [
+       {
+        "id": "setday",
+        "t": "Set a regular day",
+        "why": "A regular call or a group chat takes the deciding out of it.",
+        "act": "move"
+       },
+       {
+        "id": "combine",
+        "t": "Combine it with a walk",
+        "why": "Call while you walk, or walk together."
+       }
+      ]
+     },
+     {
+      "label": "Awkward to start",
+      "ideas": [
+       {
+        "id": "short",
+        "t": "Send a short \"thinking of you\"",
+        "why": "People underestimate how much others like hearing from them out of the blue."
+       },
+       {
+        "id": "group",
+        "t": "Join a group around something you enjoy",
+        "why": "You can just watch at first."
+       }
+      ]
+     }
+    ]
+   }
+  }
+ },
+ "topics": {
+  "fitness": {
+   "links": [
+    {
+     "t": "NHS Couch to 5K",
+     "d": "Free 9-week plan from your first run to 5 km",
+     "url": "https://www.nhs.uk/live-well/exercise/get-running-with-couch-to-5k/"
+    },
+    {
+     "t": "NHS activity guidelines",
+     "d": "How much activity counts, and the talk test",
+     "url": "https://www.nhs.uk/live-well/exercise/physical-activity-guidelines-for-adults-aged-19-to-64/"
+    },
+    {
+     "t": "NHS strength exercises",
+     "d": "Simple moves you can do at home",
+     "url": "https://www.nhs.uk/live-well/exercise/strength-exercises/"
+    }
+   ],
+   "phrases": [
+    "NHS Couch to 5K",
+    "NHS strength exercises at home"
+   ],
+   "safety": [
+    "Call 999 for chest pain that won't go away or spreads to your arm, neck, jaw or back. If you've been inactive for a long time or have a health condition, speak to a GP before starting."
+   ]
+  },
+  "health": {
+   "links": [
+    {
+     "t": "NHS: water and drinks",
+     "d": "How much to drink, and what counts",
+     "url": "https://www.nhs.uk/live-well/eat-well/food-guidelines-and-food-labels/water-drinks-nutrition/"
+    },
+    {
+     "t": "NHS: 5 A Day",
+     "d": "What counts as a portion",
+     "url": "https://www.nhs.uk/live-well/eat-well/5-a-day/5-a-day-what-counts/"
+    },
+    {
+     "t": "NHS Better Health: lose weight",
+     "d": "Free 12-week weight loss plan",
+     "url": "https://www.nhs.uk/better-health/lose-weight/"
+    }
+   ],
+   "phrases": [
+    "NHS healthy food swaps",
+    "NHS 5 A Day what counts"
+   ],
+   "safety": [
+    "Never take a double dose of a medicine to make up for a missed one. Check the leaflet or ask a pharmacist."
+   ]
+  },
+  "sleep": {
+   "links": [
+    {
+     "t": "Every Mind Matters: sleep",
+     "d": "How to fall asleep faster and sleep better",
+     "url": "https://www.nhs.uk/every-mind-matters/mental-wellbeing-tips/how-to-fall-asleep-faster-and-sleep-better/"
+    },
+    {
+     "t": "NHS: insomnia",
+     "d": "Causes, self-help, and when to see a GP",
+     "url": "https://www.nhs.uk/conditions/insomnia/"
+    },
+    {
+     "t": "HSE: tips for shift workers",
+     "d": "Sleep and safety on shifts",
+     "url": "https://www.hse.gov.uk/humanfactors/topics/shift-workers.htm"
+    }
+   ],
+   "phrases": [
+    "NHS how to fall asleep faster and sleep better",
+    "Sleep Charity shift work tips"
+   ],
+   "safety": [
+    "See a GP if poor sleep has gone on for months or makes it hard to cope. Don't drive when sleepy."
+   ]
+  },
+  "mind": {
+   "links": [
+    {
+     "t": "NHS: mindfulness",
+     "d": "How to be more mindful",
+     "url": "https://www.nhs.uk/mental-health/self-help/tips-and-support/mindfulness/"
+    },
+    {
+     "t": "NHS: 5 steps to mental wellbeing",
+     "d": "Simple things that help",
+     "url": "https://www.nhs.uk/mental-health/self-help/guides-tools-and-activities/five-steps-to-mental-wellbeing"
+    },
+    {
+     "t": "Mind: mindfulness tips",
+     "d": "Exercises to try",
+     "url": "https://www.mind.org.uk/information-support/drugs-and-treatments/mindfulness/mindfulness-exercises-tips/"
+    }
+   ],
+   "phrases": [
+    "NHS mindfulness tips",
+    "NHS five steps to mental wellbeing"
+   ]
+  },
+  "mood": {
+   "links": [
+    {
+     "t": "Every Mind Matters: stress",
+     "d": "Practical tips and a free Mind Plan",
+     "url": "https://www.nhs.uk/every-mind-matters/mental-health-issues/stress/"
+    },
+    {
+     "t": "NHS: low mood",
+     "d": "Self-help, and when to see a GP",
+     "url": "https://www.nhs.uk/mental-health/feelings-symptoms-behaviours/feelings-and-symptoms/low-mood-sadness-depression/"
+    },
+    {
+     "t": "NHS: urgent help for mental health",
+     "d": "Where to get help now",
+     "url": "https://www.nhs.uk/nhs-services/mental-health-services/where-to-get-urgent-help-for-mental-health/"
+    }
+   ],
+   "phrases": [
+    "Every Mind Matters stress tips",
+    "Every Mind Matters low mood tips"
+   ],
+   "helplines": [
+    {
+     "name": "Samaritans",
+     "number": "116 123",
+     "hours": "Free, day or night"
+    }
+   ],
+   "safety": [
+    "If low mood lasts more than 2 weeks, see your GP. In England you can call 111 and choose the mental health option. If a life is at risk, call 999."
+   ]
+  },
+  "learning": {
+   "links": [
+    {
+     "t": "UCL: how we learn best",
+     "d": "Study methods that work",
+     "url": "https://www.ucl.ac.uk/study/sites/study/files/how_we_learn_best.pdf"
+    },
+    {
+     "t": "NHS: 5 steps to mental wellbeing",
+     "d": "Learning new skills is one of them",
+     "url": "https://www.nhs.uk/mental-health/self-help/guides-tools-and-activities/five-steps-to-mental-wellbeing"
+    }
+   ],
+   "phrases": [
+    "retrieval practice spaced practice study tips",
+    "Dunlosky effective learning techniques"
+   ]
+  },
+  "focus": {
+   "links": [
+    {
+     "t": "Every Mind Matters: tackling your to-do list",
+     "d": "The 5-minute start and other tips",
+     "url": "https://www.nhs.uk/every-mind-matters/mental-wellbeing-tips/self-help-cbt-techniques/tackling-your-to-do-list"
+    },
+    {
+     "t": "University of York: procrastination",
+     "d": "13 practical tips",
+     "url": "https://www.york.ac.uk/staff/support/advice/procrastination"
+    }
+   ],
+   "phrases": [
+    "Every Mind Matters tackling your to-do list",
+    "University of York procrastination tips"
+   ]
+  },
+  "home": {
+   "links": [
+    {
+     "t": "NHS Healthier Families recipes",
+     "d": "Quick recipes you can filter by time",
+     "url": "https://www.nhs.uk/healthier-families/recipes/"
+    }
+   ],
+   "phrases": [
+    "NHS Healthier Families quick dinner recipes",
+    "decluttering one small area at a time"
+   ]
+  },
+  "money": {
+   "links": [
+    {
+     "t": "MoneyHelper budget planner",
+     "d": "Free, confidential budget tool",
+     "url": "https://www.moneyhelper.org.uk/en/everyday-money/budgeting/budget-planner"
+    },
+    {
+     "t": "MoneyHelper: the savings habit",
+     "d": "A 10-step guide to saving",
+     "url": "https://www.moneyhelper.org.uk/en/savings/how-to-save/getting-into-the-savings-habit"
+    },
+    {
+     "t": "GOV.UK: free debt advice",
+     "d": "The official list of free services",
+     "url": "https://www.gov.uk/debt-advice"
+    }
+   ],
+   "phrases": [
+    "MoneyHelper budget planner",
+    "free debt advice UK charity"
+   ],
+   "helplines": [
+    {
+     "name": "MoneyHelper",
+     "number": "0800 011 3797",
+     "hours": "Mon to Fri, 9am to 5pm"
+    },
+    {
+     "name": "StepChange debt advice",
+     "number": "0800 138 1111",
+     "hours": "Mon to Fri 8am to 8pm, Sat 9am to 2pm"
+    },
+    {
+     "name": "National Debtline",
+     "number": "0808 808 4000",
+     "hours": "Mon to Fri 9am to 8pm, Sat 9:30am to 1pm"
+    }
+   ],
+   "safety": [
+    "Debt advice is free. Don't pay a company to deal with your debts. If money worries feel hopeless, call Samaritans free on 116 123."
+   ]
+  },
+  "people": {
+   "links": [
+    {
+     "t": "Every Mind Matters: loneliness",
+     "d": "Ways to feel more connected",
+     "url": "https://www.nhs.uk/every-mind-matters/lifes-challenges/loneliness/"
+    },
+    {
+     "t": "NHS: feeling lonely",
+     "d": "Self-help, and when to see a GP",
+     "url": "https://www.nhs.uk/mental-health/feelings-symptoms-behaviours/feelings-and-symptoms/feeling-lonely/"
+    },
+    {
+     "t": "Marmalade Trust",
+     "d": "A quick guide to loneliness",
+     "url": "https://www.marmaladetrust.org/quickguidetoloneliness"
+    }
+   ],
+   "phrases": [
+    "NHS Every Mind Matters loneliness",
+    "social prescribing link worker GP"
+   ],
+   "helplines": [
+    {
+     "name": "Silver Line (55 and over)",
+     "number": "0800 4 70 80 90",
+     "hours": "Free, day or night"
+    },
+    {
+     "name": "Samaritans",
+     "number": "116 123",
+     "hours": "Free, day or night"
+    }
+   ]
+  },
+  "faith": {
+   "links": [],
+   "phrases": [
+    "places of worship near me",
+    "daily reading plan for beginners"
+   ]
+  },
+  "smoking": {
+   "links": [
+    {
+     "t": "NHS: quit smoking support",
+     "d": "Local stop smoking services, Personal Quit Plan, NHS app",
+     "url": "https://www.nhs.uk/better-health/quit-smoking/ready-to-quit-smoking/explore-your-support-options/"
+    },
+    {
+     "t": "NHS: triggers and cravings",
+     "d": "What sets cravings off, and how to beat them",
+     "url": "https://www.nhs.uk/better-health/quit-smoking/staying-smoke-free/understand-your-smoking-triggers-and-cravings/"
+    },
+    {
+     "t": "ASH: stopping smoking",
+     "d": "Patches, gum, tablets and vapes explained",
+     "url": "https://ash.org.uk/key-topics/stopping-smoking"
+    }
+   ],
+   "phrases": [
+    "NHS cut down to quit smoking with nicotine replacement",
+    "find my local stop smoking service",
+    "NHS how to quit vaping"
+   ],
+   "helplines": [
+    {
+     "name": "National Smokefree Helpline (England)",
+     "number": "0300 123 1044",
+     "hours": "Mon to Fri 9am to 8pm, Sat and Sun 11am to 4pm"
+    }
+   ],
+   "facts": [
+    "Patches give a steady dose, and gum, lozenges or a spray handle sudden cravings. Using both works well, for at least 12 weeks.",
+    "Cutting down first works about as well as stopping in one go, if you set a stop date and use nicotine replacement.",
+    "A local stop smoking service makes you about 3 times more likely to quit.",
+    "If you vape, only quit vaping if you're confident you won't go back to cigarettes."
+   ]
+  },
+  "alcohol": {
+   "links": [
+    {
+     "t": "NHS: tips on cutting down",
+     "d": "Set a limit, smaller drinks, drink-free days",
+     "url": "https://www.nhs.uk/live-well/alcohol-advice/tips-on-cutting-down-alcohol"
+    },
+    {
+     "t": "NHS: alcohol support",
+     "d": "Where to get help",
+     "url": "https://www.nhs.uk/live-well/alcohol-support/"
+    },
+    {
+     "t": "Drinkaware: support lines",
+     "d": "Helplines across the UK",
+     "url": "https://www.drinkaware.co.uk/advice/alcohol-support-services/support-lines"
+    }
+   ],
+   "phrases": [
+    "NHS tips on cutting down alcohol",
+    "is it safe to stop drinking suddenly NHS",
+    "Drinkaware drinking check"
+   ],
+   "helplines": [
+    {
+     "name": "Drinkline",
+     "number": "0300 123 1110",
+     "hours": "Weekdays 9am to 8pm, weekends 11am to 4pm"
+    },
+    {
+     "name": "Drinkline Scotland",
+     "number": "0800 731 4314",
+     "hours": ""
+    },
+    {
+     "name": "DAN 24/7 (Wales)",
+     "number": "0808 808 2234",
+     "hours": "Day or night"
+    }
+   ],
+   "safety": [
+    "If you drink heavily every day, or get the shakes or sweats in the morning, don't stop suddenly: it can be dangerous. Speak to a GP first. Call 999 for fits, hallucinations or severe shaking."
+   ],
+   "facts": [
+    "The UK guideline is no more than 14 units a week, spread over 3 or more days, with several drink-free days."
+   ]
+  },
+  "gambling": {
+   "links": [
+    {
+     "t": "NHS: help for problems with gambling",
+     "d": "Self-help and NHS gambling clinics",
+     "url": "https://www.nhs.uk/live-well/addiction-support/gambling-addiction"
+    },
+    {
+     "t": "GamCare",
+     "d": "Free support by phone, chat and WhatsApp",
+     "url": "https://gamcare.org.uk/get-support/"
+    },
+    {
+     "t": "Block gambling payments",
+     "d": "Which banks can block gambling (Gambling Commission)",
+     "url": "https://www.gamblingcommission.gov.uk/public-and-players/page/i-want-to-know-how-to-block-gambling-transactions"
+    }
+   ],
+   "phrases": [
+    "how to block gambling payments with my bank UK",
+    "GamStop self-exclusion"
+   ],
+   "helplines": [
+    {
+     "name": "National Gambling Helpline",
+     "number": "0808 8020 133",
+     "hours": "Free, day or night"
+    }
+   ],
+   "facts": [
+    "GAMSTOP blocks UK online gambling sites, but not betting shops or offshore sites, so add a bank block too."
+   ]
+  },
+  "screen": {
+   "links": [
+    {
+     "t": "Mind: online and offline balance",
+     "d": "Do not disturb, limits and other tips",
+     "url": "https://www.mind.org.uk/information-support/tips-for-everyday-living/looking-after-your-mental-health-online/online-offline-balance/"
+    }
+   ],
+   "phrases": [
+    "Mind online offline balance tips",
+    "how to set screen time limits on my phone"
+   ],
+   "facts": [
+    "Cutting down helped mood a little in studies. Giving up completely did no better than setting limits."
+   ]
+  },
+  "sugar": {
+   "links": [
+    {
+     "t": "NHS: how to cut down on sugar",
+     "d": "Step-by-step swaps",
+     "url": "https://www.nhs.uk/live-well/eat-well/how-to-cut-down-on-sugar-in-your-diet/"
+    }
+   ],
+   "phrases": [
+    "NHS how to cut down on sugar",
+    "NHS healthy food swaps"
+   ]
+  },
+  "caffeine": {
+   "links": [
+    {
+     "t": "EFSA: caffeine",
+     "d": "How much is safe",
+     "url": "https://www.efsa.europa.eu/en/topics/topic/caffeine"
+    }
+   ],
+   "phrases": [
+    "how much caffeine is safe per day UK",
+    "caffeine withdrawal headache how long"
+   ],
+   "facts": [
+    "Up to 400 mg a day is fine for most healthy adults (a mug of coffee is about 100 to 140 mg). Cut down slowly: stopping suddenly can cause headaches for a few days."
+   ]
+  },
+  "quit": {
+   "links": [],
+   "phrases": [
+    "NHS addiction support",
+    "how to break a bad habit"
+   ]
+  },
+  "eating": {
+   "links": [],
+   "phrases": [
+    "eating disorder support UK"
+   ],
+   "specialist": true
+  }
+ }
+}
