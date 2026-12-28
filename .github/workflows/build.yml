@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       all_versions:
-        description: "Test on all 7 Android versions (use before a release)"
+        description: "Test on all 8 Android versions (use before a release)"
         type: boolean
         default: false
 
@@ -63,17 +63,17 @@ jobs:
     # started by hand, once a batch of changes is ready, not on every push. (Dave, 17 Dec 2026: keep minutes low.)
     if: github.event_name == 'workflow_dispatch'
     # Dave's rule (17 Dec 2026): test on old and new Android versions, so flaws are found here, not on his phone.
-    # 8.0 is the oldest the app supports (minSdk 26); 16 is the newest.
+    # 8.0 is the oldest the app supports (minSdk 26); 15 is Dave's phone; 17 is the newest (Dave, 28 Dec 2026: add Android 17).
     name: device-tests (Android ${{ matrix.name }})
     runs-on: ubuntu-latest
     timeout-minutes: 60
     strategy:
       fail-fast: false
-      # Every change: oldest supported (8.0), Dave's phone (15) and newest (16).
-      # Before a release: run this workflow by hand with "all versions" ticked to add 10, 12, 13 and 14.
+      # Every change: oldest supported (8.0), Dave's phone (15) and newest (17). Still three, so no more minutes are used.
+      # Before a release: run this workflow by hand with "all versions" ticked to add 10, 12, 13, 14 and 16.
       # (Dave, 17 Dec 2026: fewer versions per change to stay inside GitHub's free minutes.)
       matrix:
-        include: ${{ fromJSON(inputs.all_versions && '[{"api":26,"name":"8.0"},{"api":29,"name":"10"},{"api":31,"name":"12"},{"api":33,"name":"13","target":"aosp_atd"},{"api":34,"name":"14"},{"api":35,"name":"15"},{"api":36,"name":"16"}]' || '[{"api":26,"name":"8.0"},{"api":35,"name":"15"},{"api":36,"name":"16"}]') }}
+        include: ${{ fromJSON(inputs.all_versions && '[{"api":26,"name":"8.0"},{"api":29,"name":"10"},{"api":31,"name":"12"},{"api":33,"name":"13","target":"aosp_atd"},{"api":34,"name":"14"},{"api":35,"name":"15"},{"api":36,"name":"16"},{"api":37,"image":"37.0","name":"17"}]' || '[{"api":26,"name":"8.0"},{"api":35,"name":"15"},{"api":37,"image":"37.0","name":"17"}]') }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -89,7 +89,8 @@ jobs:
       - name: Tests on an Android ${{ matrix.name }} emulator, with the 3-button navigation bar
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: ${{ matrix.api }}
+          # Android 17's emulator image is listed as "37.0", not "37".
+          api-level: ${{ matrix.image || matrix.api }}
           target: ${{ matrix.target || 'google_apis' }}
           arch: x86_64
           disable-animations: true
