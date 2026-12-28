@@ -21,8 +21,26 @@ jobs:
           distribution: temurin
           java-version: 17
       - uses: gradle/actions/setup-gradle@v4
+      - name: Fixed test key (so each test build installs over the last one)
+        env:
+          TEST_KEYSTORE_B64: ${{ secrets.TEST_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$TEST_KEYSTORE_B64" ]; then
+            printf '%s' "$TEST_KEYSTORE_B64" | tr -d '[:space:]' | base64 -d > "$RUNNER_TEMP/test.keystore" \
+              || { echo "::error::The TEST_KEYSTORE_B64 secret is not complete. Paste it again."; exit 1; }
+            echo "TEST_KEYSTORE=$RUNNER_TEMP/test.keystore" >> "$GITHUB_ENV"
+          else
+            echo "::warning::No TEST_KEYSTORE_B64 secret. This build is signed with a throwaway key and will not install over an earlier test build."
+          fi
       - name: Unit tests and debug build
         run: ./gradlew --stacktrace :core:test :app:testDebugUnitTest :app:assembleDebug
+      - name: Check the test build is signed with the fixed key
+        run: |
+          [ -n "$TEST_KEYSTORE" ] || exit 0
+          tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$tools/apksigner" verify --print-certs app/build/outputs/apk/debug/*.apk | tee /dev/stderr \
+            | grep -q "b759eaae03a55d7abbf431a254484e8246d7b30ee7275b3c61caaf40aabc240b" \
+            || { echo "::error::Not signed with the fixed test key, so it would not install over the last test build."; exit 1; }
       - name: Lint
         run: ./gradlew :app:lintDebug && cat app/build/reports/lint-results-debug.txt
         continue-on-error: true
