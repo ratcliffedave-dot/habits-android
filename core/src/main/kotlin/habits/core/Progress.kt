@@ -21,15 +21,26 @@ object Progress {
     /** 0..1: how complete the day is, from its entry alone. */
     fun fraction(h: Habit, e: Entry?): Double {
         val v = e?.value ?: 0.0
+        val need = need(h, e)
         return when (h.kind) {
             Kind.QUIT -> if (v > 0) 0.0 else 1.0
             Kind.AMOUNT -> when {
-                h.atMost -> if (v <= h.target) 1.0 else 0.0
-                h.target <= 0 -> if (v > 0) 1.0 else 0.0
-                else -> min(1.0, v / h.target)
+                h.atMost -> if (v <= need) 1.0 else 0.0
+                need <= 0 -> if (v > 0) 1.0 else 0.0
+                else -> min(1.0, v / need)
             }
-            Kind.YES_NO -> min(1.0, v / max(1, h.schedule.perDay))
+            Kind.YES_NO -> min(1.0, v / max(1.0, need))
         }
+    }
+
+    /**
+     * What a day needs to count as done: the amount, the limit, or the ticks a day. A day logged before the
+     * target was changed keeps the target it was logged against ([Entry.target]).
+     */
+    fun need(h: Habit, e: Entry?): Double = e?.target ?: when (h.kind) {
+        Kind.AMOUNT -> h.target
+        Kind.YES_NO -> max(1, h.schedule.perDay).toDouble()
+        Kind.QUIT -> 0.0
     }
 
     fun isDone(h: Habit, e: Entry?): Boolean = fraction(h, e) >= 1.0 - 1e-9
@@ -74,11 +85,28 @@ object Progress {
         val e = entries[day]
         if (e?.skipped == true) return DayState.SKIPPED
         val f = fraction(h, e)
+        if (h.pausedOn(day)) return if (f >= 1.0 - 1e-9 && e != null) DayState.DONE else DayState.NOT_DUE
         if (f >= 1.0 - 1e-9 && (e != null || countsByDefault(h))) return DayState.DONE
         if (!scheduledOn(h, day, entries) && h.schedule.every != Every.PER_WEEK) return DayState.NOT_DUE
-        if (h.schedule.every == Every.PER_WEEK && doneThisWeek(h, day, entries) >= h.schedule.perWeek) return DayState.NOT_DUE
         if (day == today) return if (f > 0) DayState.PARTLY else DayState.NOT_DUE
+        if (h.schedule.every == Every.PER_WEEK && day !in missedInWeek(h, day, today, entries)) return if (f > 0) DayState.PARTLY else DayState.NOT_DUE
         return if (f > 0) DayState.PARTLY else DayState.MISSED
+    }
+
+    /**
+     * For an "X times a week, any days" habit: which days of [day]'s week count as missed. A day off is not a
+     * miss while the week's count was met or can still be met; only when the week falls short are that many of
+     * its last free days marked. A first week, or a week with skipped or paused days, needs proportionally fewer.
+     */
+    fun missedInWeek(h: Habit, day: Long, today: Long, entries: Map<Long, Entry>): Set<Long> {
+        val start = day.weekStart()
+        val week = (start..start + 6).filter { it >= h.created && entries[it]?.skipped != true && !h.pausedOn(it) }
+        val need = min(week.size, h.schedule.perWeek.coerceIn(1, 7) * week.size / 7)
+        val done = week.count { it <= today && isDone(h, entries[it]) }
+        val stillOpen = week.count { it >= today && !isDone(h, entries[it]) }
+        val short = need - done - stillOpen
+        if (short <= 0) return emptySet()
+        return week.filter { it < today && !isDone(h, entries[it]) }.takeLast(short).toSet()
     }
 
     /**
@@ -99,7 +127,7 @@ object Progress {
         var score = 0.0
         for (day in h.created..today) {
             val e = entries[day]
-            val skip = e?.skipped == true || day in pausedDays
+            val skip = e?.skipped == true || day in pausedDays || h.pausedOn(day)
             val counted = when {
                 skip -> null
                 day == today && !isDone(h, e) -> null // the day isn't over yet
@@ -107,7 +135,7 @@ object Progress {
                 den > 1 -> {
                     val window = ((day - den + 1)..day).filter { it >= h.created }
                     val sum = window.sumOf { if (isDoneOrDefault(h, entries[it])) 1.0 else 0.0 }
-                    val skipped = window.count { entries[it]?.skipped == true }
+                    val skipped = window.count { entries[it]?.skipped == true || h.pausedOn(it) || it in pausedDays }
                     // A window still filling at the start, or with skipped days, needs proportionally less.
                     val need = num.toDouble() * (window.size - skipped).coerceAtLeast(1) / den
                     min(1.0, sum / need)

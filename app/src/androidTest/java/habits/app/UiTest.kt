@@ -142,4 +142,54 @@ class UiTest {
             assertTrue("$tab bottom ${b.bottom} is below band top ${band.top}", b.bottom <= band.top)
         }
     }
+
+    // ---- Faults found in the 28 Dec 2026 review ----
+
+    @Test fun placeIsKeptWhenThePhoneRestartsTheApp() {
+        start(store = Store(habits = listOf(walk)))
+        rule.onNodeWithText("Go for a walk").performClick()
+        rule.onAllNodesWithText("Habit strength").onFirst().assertIsDisplayed()
+        scenario!!.recreate() // what Android does when dark mode switches on, or the text size changes
+        rule.onAllNodesWithText("Habit strength").onFirst().assertIsDisplayed()
+    }
+
+    @Test fun reminderInsideQuietHoursIsFlaggedBeforeSaving() {
+        val st = app.settings
+        val was = Triple(st.quietOn, st.quietFrom, st.quietTo)
+        try {
+            st.quietOn = true; st.quietFrom = 7 * 60; st.quietTo = 9 * 60 // the default 08:00 reminder falls inside
+            start()
+            rule.onNodeWithText("Add").performClick()
+            rule.onNodeWithText("Once a day").performScrollTo().performClick()
+            rule.onNodeWithTag("quiet-warning").performScrollTo().assertIsDisplayed()
+        } finally {
+            st.quietOn = was.first; st.quietFrom = was.second; st.quietTo = was.third
+        }
+    }
+
+    @Test fun resumingAHabitRecordsThePausedDays() {
+        val today = Repo.today()
+        start(store = Store(habits = listOf(walk.copy(paused = true, pausedFrom = today - 2))))
+        rule.onNodeWithContentDescription("Habits").performClick()
+        rule.onNodeWithText("Go for a walk").performClick()
+        rule.onNodeWithText("Resume").performScrollTo().performClick()
+        rule.waitForIdle()
+        val h = app.repo.store.value.habits.single()
+        assertEquals(false, h.paused)
+        assertEquals(listOf(habits.core.Span(today - 2, today - 1)), h.pauses)
+    }
+
+    @Test fun raisingATargetKeepsEarlierDaysDone() {
+        val today = Repo.today()
+        val steps = Habit(id = "t-steps", name = "Walk", area = "Fitness", kind = habits.core.Kind.AMOUNT, target = 8000.0, unit = "steps", created = today - 3)
+        start(store = Store(habits = listOf(steps), entries = listOf(habits.core.Entry("t-steps", today - 1, 8000.0))))
+        rule.onNodeWithText("Walk").performClick()
+        rule.onNodeWithText("Change settings").performScrollTo().performClick()
+        rule.onNodeWithText("+").performClick()
+        rule.onNodeWithText("Save changes").performScrollTo().performClick()
+        rule.waitForIdle()
+        val s = app.repo.store.value
+        assertTrue(s.habits.single().target > 8000.0)
+        assertTrue("yesterday stays done", habits.core.Progress.isDone(s.habits.single(), s.entry("t-steps", today - 1)))
+    }
 }

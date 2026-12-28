@@ -42,6 +42,7 @@ class Billing(context: Context, private val settings: Settings, private val scop
     private val client: BillingClient = BillingClient.newBuilder(context)
         .setListener { result, purchases -> if (result.responseCode == BillingClient.BillingResponseCode.OK) purchases?.forEach { handle(it, true) } else explain(result) }
         .enablePendingPurchases(PendingPurchasesParams.newBuilder().enableOneTimeProducts().build())
+        .enableAutoServiceReconnection()
         .build()
 
     fun connect() {
@@ -88,6 +89,9 @@ class Billing(context: Context, private val settings: Settings, private val scop
             if (fromBuy) message = "Thank you for your donation. It helps keep our apps free and improving."
         }
     }
+
+    /** Lets go of Google Play when the screen that made this goes away. */
+    fun close() { runCatching { client.endConnection() } }
 
     private fun explain(r: BillingResult) {
         message = when (r.responseCode) {

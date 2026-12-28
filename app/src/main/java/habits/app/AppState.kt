@@ -30,6 +30,25 @@ sealed interface Screen {
     data object Donate : Screen
     data object About : Screen
     data object Welcome : Screen
+
+    /** A short text for this screen, so the place in the app survives the phone restarting the app. */
+    fun key(): String = when (this) {
+        Today -> "today"; Habits -> "habits"; Goals -> "goals"; Menu -> "menu"; RemCheck -> "remcheck"
+        Settings -> "settings"; Backup -> "backup"; Report -> "report"; Donate -> "donate"; About -> "about"; Welcome -> "welcome"
+        is Detail -> "detail:$id"; is Edit -> "edit:" + (id ?: ""); is Review -> "review:$id"; is Craving -> "craving:$id"
+    }
+
+    companion object {
+        fun of(key: String): Screen? {
+            val id = key.substringAfter(':', "")
+            return when (key.substringBefore(':')) {
+                "today" -> Today; "habits" -> Habits; "goals" -> Goals; "menu" -> Menu; "remcheck" -> RemCheck
+                "settings" -> Settings; "backup" -> Backup; "report" -> Report; "donate" -> Donate; "about" -> About; "welcome" -> Welcome
+                "detail" -> Detail(id); "edit" -> Edit(id.ifEmpty { null }); "review" -> Review(id); "craving" -> Craving(id)
+                else -> null
+            }
+        }
+    }
 }
 
 /** What the screens share: the data, settings, the screen stack and messages. */
@@ -44,6 +63,14 @@ class AppState(
 
     /** Set when a reminder is turned on, so the screen asks for notification permission (Android 13+). */
     val needsNotificationPermission = androidx.compose.runtime.mutableStateOf(false)
+
+    /**
+     * Today's date as every screen sees it. Kept up to date when the app comes back or midnight passes while it is
+     * open, so a tick made in the morning never lands on yesterday.
+     */
+    val today = androidx.compose.runtime.mutableLongStateOf(Repo.today())
+
+    fun refreshToday() { val t = Repo.today(); if (today.longValue != t) today.longValue = t }
 
     val stack = mutableStateListOf<Screen>(Screen.Today)
     val screen: Screen get() = stack.last()
@@ -91,6 +118,8 @@ class AppState(
         }
         repo.update { it.withEntry(next) }
         if (next.value > e.value && h.kind == Kind.YES_NO) celebrateFor(h, next, 1.0, before)
+        // Clearing ticks drops their times too, so an accidental tap can be put back.
+        else if (next.value < e.value && h.kind == Kind.YES_NO) sayUndo("${h.name}: tick removed", before)
     }
 
     /** Logs an amount (one tap on "+0.5 litres", or from the log sheet), keeps the time, cheers, and offers Undo. */
@@ -140,6 +169,8 @@ class AppState(
         val e = s.entry(h.id, day) ?: Entry(h.id, day)
         s.withEntry(e.copy(note = text.trim()))
     }
+
+    fun setPaused(h: Habit, paused: Boolean) = repo.update { it.setPaused(h.id, paused, Repo.today()) }
 
     fun deleteHabit(id: String) {
         val before = repo.store.value

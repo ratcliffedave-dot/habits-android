@@ -87,7 +87,19 @@ data class Habit(
     val autoSource: String? = null,
     /** How much one quick log adds for amount habits (0 = worked out from the target). */
     val quick: Double = 0.0,
-)
+    /** The day the current pause began, while [paused]. Null for habits paused before pauses were recorded. */
+    val pausedFrom: Long? = null,
+    /** Earlier pauses, so paused days never count against the habit after it is resumed. */
+    val pauses: List<Span> = emptyList(),
+) {
+    /** Whether the habit was (or is) paused on [day]. */
+    fun pausedOn(day: Long): Boolean =
+        (paused && pausedFrom != null && day >= pausedFrom) || pauses.any { day >= it.from && day <= it.to }
+}
+
+/** A run of days, both ends included. */
+@Serializable
+data class Span(val from: Long, val to: Long)
 
 /** What happened on one day. Missing days count as not done (or, for limits and quit habits, as good days). */
 @Serializable
@@ -101,6 +113,11 @@ data class Entry(
     val note: String = "",
     /** Each time something was logged that day, with the time, so the app can show and learn the routine. */
     val logs: List<Log> = emptyList(),
+    /**
+     * The target (or limit, or ticks a day) that applied on this day, kept when the habit's target is changed
+     * later so that days already done stay done. Null means the habit's target as it is now.
+     */
+    val target: Double? = null,
 )
 
 /** One logged moment: [minute] after midnight and how much it added (1 for a tick). */
@@ -152,6 +169,34 @@ data class Store(
 
     fun withHabit(h: Habit): Store =
         if (habits.any { it.id == h.id }) copy(habits = habits.map { if (it.id == h.id) h else it }) else copy(habits = habits + h)
+
+    /**
+     * Saves a changed habit. If its target, limit or ticks a day changed, earlier days keep the target they were
+     * logged against, so raising or lowering a target never rewrites the history ("progress so far is kept").
+     * Today follows the new target.
+     */
+    fun changeHabit(new: Habit, today: Long): Store {
+        val old = habits.firstOrNull { it.id == new.id } ?: return withHabit(new)
+        val was = Progress.need(old, null)
+        if (was == Progress.need(new, null) && old.kind == new.kind && old.atMost == new.atMost) return withHabit(new)
+        // A quit habit turned into a limit: earlier days stay "good unless anything was logged".
+        val keep = if (old.kind == Kind.QUIT) 0.0 else was
+        return withHabit(new).copy(entries = entries.map {
+            if (it.habitId == new.id && it.day < today && it.target == null) it.copy(target = keep) else it
+        })
+    }
+
+    /** Pauses or resumes a habit, recording the paused days so they never count against it. */
+    fun setPaused(id: String, paused: Boolean, today: Long): Store {
+        val h = habits.firstOrNull { it.id == id } ?: return this
+        if (h.paused == paused) return this
+        if (paused) return withHabit(h.copy(paused = true, pausedFrom = today))
+        // Habits paused by an older version have no start day: count the pause from the day after the last log.
+        val from = h.pausedFrom ?: ((entries.filter { it.habitId == id }.maxOfOrNull { it.day } ?: (h.created - 1)) + 1)
+        val to = today - 1
+        val pauses = if (from <= to) h.pauses + Span(from, to) else h.pauses
+        return withHabit(h.copy(paused = false, pausedFrom = null, pauses = pauses))
+    }
 
     fun withoutHabit(id: String): Store =
         copy(habits = habits.filterNot { it.id == id }, entries = entries.filterNot { it.habitId == id },

@@ -46,7 +46,7 @@ object Routine {
      */
     fun doneMinute(h: Habit, e: Entry?): Int? {
         if (e == null || e.logs.isEmpty() || h.kind == Kind.QUIT || h.atMost) return null
-        val need = if (h.kind == Kind.AMOUNT) h.target else h.schedule.perDay.toDouble()
+        val need = Progress.need(h, e)
         var sum = e.value - e.logs.sumOf { it.amount } // a typed total counts from the start of the day
         for (l in e.logs.sortedBy { it.minute }) {
             sum += l.amount

@@ -61,7 +61,7 @@ import kotlinx.coroutines.delay
 fun ReviewScreen(a: AppState, id: String) {
     val store by a.repo.store.collectAsState()
     val h = store.habits.firstOrNull { it.id == id } ?: return
-    val today = Repo.today()
+    val today = a.today.longValue
     val entries = store.entriesFor(h.id)
     val reasons = Review.reasons(h)
     var reason by rememberSaveable { mutableStateOf<String?>(null) }
@@ -122,7 +122,7 @@ fun ReviewScreen(a: AppState, id: String) {
         }
     }
     if (askWhy) WhyDialog(h, onSave = { w -> a.repo.update { it.withHabit(h.copy(why = w)) } }, onDismiss = { askWhy = false })
-    if (askLimit) LimitDialog(h, onSave = { n, unit -> a.repo.update { it.withHabit(Review.toLimit(h, n, unit)) }; a.say("${h.name} is now a daily limit of ${habits.core.Format.amount(n)} $unit. Lower it each week.") }, onDismiss = { askLimit = false })
+    if (askLimit) LimitDialog(h, onSave = { n, unit -> a.repo.update { it.changeHabit(Review.toLimit(h, n, unit), Repo.today()) }; a.say("${h.name} is now a daily limit of ${habits.core.Format.amount(n)} $unit. Lower it each week.") }, onDismiss = { askLimit = false })
 }
 
 private fun use(a: AppState, h: Habit, idea: Idea, context: Context, askWhy: () -> Unit, askLimit: () -> Unit) {
@@ -131,12 +131,13 @@ private fun use(a: AppState, h: Habit, idea: Idea, context: Context, askWhy: () 
         val cur = s.habits.first { it.id == h.id }
         val changed = when (idea.act) {
             "smaller" -> Review.smaller(cur).let { if (it == cur) cur.copy(plans = cur.plans + idea.t) else it }
-            "pause7" -> cur.copy(paused = true)
+            "pause7" -> cur // paused below, so the paused days are recorded
             null -> cur.copy(plans = (cur.plans - idea.t + idea.t).takeLast(3))
             else -> cur
         }
         val withSkip = if (idea.act == "rest") s.withEntry((s.entry(h.id, today) ?: Entry(h.id, today)).copy(skipped = true)) else s
-        withSkip.withHabit(changed).copy(tried = withSkip.tried + Tried(h.id, idea.id, idea.t, today))
+        val saved = withSkip.changeHabit(changed, today).let { if (idea.act == "pause7") it.setPaused(h.id, true, today) else it }
+        saved.copy(tried = saved.tried + Tried(h.id, idea.id, idea.t, today))
     }
     when (idea.act) {
         "move" -> a.go(Screen.Edit(h.id))

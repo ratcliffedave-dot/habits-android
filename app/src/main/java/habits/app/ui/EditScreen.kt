@@ -70,18 +70,18 @@ fun EditScreen(a: AppState, id: String?) {
     var name by rememberSaveable { mutableStateOf(existing?.name ?: lib?.let { Library.fullName(it, it.target) } ?: "") }
     var nameTyped by rememberSaveable { mutableStateOf(existing != null) }
     var every by rememberSaveable { mutableStateOf(existing?.schedule?.every ?: lib?.every ?: Every.DAILY) }
-    var days by remember { mutableStateOf(existing?.schedule?.days ?: setOf(1, 2, 3, 4, 5)) }
+    var days by rememberSaveable(stateSaver = DaysSaver) { mutableStateOf(existing?.schedule?.days ?: setOf(1, 2, 3, 4, 5)) }
     var perWeek by rememberSaveable { mutableStateOf(existing?.schedule?.perWeek ?: lib?.perWeek ?: 3) }
     var everyDays by rememberSaveable { mutableStateOf(existing?.schedule?.everyDays ?: 2) }
     var perDay by rememberSaveable { mutableStateOf(existing?.schedule?.perDay ?: lib?.perDay ?: 1) }
     var part by rememberSaveable { mutableStateOf(existing?.part ?: lib?.part ?: Part.ANYTIME) }
-    var rem by remember { mutableStateOf(existing?.reminder ?: Reminder()) }
+    var rem by rememberSaveable(stateSaver = ReminderSaver) { mutableStateOf(existing?.reminder ?: Reminder()) }
     var why by rememberSaveable { mutableStateOf(existing?.why ?: "") }
     var quick by rememberSaveable { mutableStateOf(existing?.quick?.takeIf { it > 0 }?.let { Format.amount(it).replace(",", "") } ?: "") }
     var goal by rememberSaveable { mutableStateOf(existing?.goalId) }
     var more by rememberSaveable { mutableStateOf(existing != null) }
     val step = lib?.step ?: Library.all.firstOrNull { existing?.name?.startsWith(it.name) == true }?.step ?: 1.0
-    val t = target.toDoubleOrNull()
+    val t = target.replace(",", "").trim().toDoubleOrNull()
     val context = LocalContext.current
 
     fun choose(l: LibHabit?) {
@@ -98,7 +98,9 @@ fun EditScreen(a: AppState, id: String?) {
         TimePickerDialog(context, { _, hh, mm -> done(hh * 60 + mm) }, initial / 60, initial % 60, true).show()
     }
 
-    val valid = name.isNotBlank() && (kind != Kind.AMOUNT || (t != null && t >= 0)) && (every != Every.DAYS || days.isNotEmpty())
+    // A limit can be 0 ("none at all"); a target has to be more than 0 or the habit could never be measured.
+    val targetOk = kind != Kind.AMOUNT || (t != null && if (atMost) t >= 0 else t > 0)
+    val valid = name.isNotBlank() && targetOk && (every != Every.DAYS || days.isNotEmpty())
 
     Column(Modifier.fillMaxSize()) {
         Header(if (existing == null) "New habit" else "Change habit", if (existing == null) "Pick one, set your amount, save" else existing.name, onBack = { a.back() })
@@ -124,14 +126,15 @@ fun EditScreen(a: AppState, id: String?) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                     LineButton("−") { setTarget(maxOf(step, (t ?: 0.0) - step)) }
                     OutlinedTextField(
-                        value = target, onValueChange = { target = it; it.toDoubleOrNull()?.let { v -> if (!nameTyped && lib != null) name = Library.fullName(lib, v) } },
-                        singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), isError = t == null,
+                        value = target, onValueChange = { target = it; it.replace(",", "").trim().toDoubleOrNull()?.let { v -> if (!nameTyped && lib != null) name = Library.fullName(lib, v) } },
+                        singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), isError = !targetOk,
                         modifier = Modifier.width(120.dp), textStyle = androidx.compose.ui.text.TextStyle(fontSize = 22.sp, fontWeight = FontWeight.Bold),
                     )
                     if (lib != null) Text(unit, fontSize = 17.sp, modifier = Modifier.weight(1f))
                     else OutlinedTextField(value = unit, onValueChange = { unit = it }, label = { Text("Unit") }, singleLine = true, modifier = Modifier.weight(1f))
                     LineButton("+") { setTarget((t ?: 0.0) + step) }
                 }
+                if (!targetOk) Text(if (atMost) "Type a number, such as 2" else "Type a number more than 0, such as 2 or 8000", fontSize = 13.sp, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(top = 4.dp))
                 Note("This is the daily goal, not a log. Type any number or use − and +. You can change it later, and progress so far is kept.", Modifier.padding(top = 6.dp))
                 if (!atMost) {
                     Label("Each quick log adds", 14)
@@ -195,6 +198,18 @@ fun EditScreen(a: AppState, id: String?) {
                     }
                 }
             }
+            // A reminder inside quiet hours is never sent, so say so here instead of letting it silently not arrive.
+            val quietHours = a.settings.quiet
+            val blocked = Reminders.minutesOfDay(rem).filter { quietHours.contains(it) }
+            if (blocked.isNotEmpty()) {
+                val all = blocked.size == Reminders.minutesOfDay(rem).size
+                val which = if (all) (if (blocked.size == 1) "This reminder is" else "These reminders are")
+                else (if (blocked.size == 1) "The ${Format.time(blocked[0])} reminder is" else "${blocked.size} of these reminders (${blocked.take(4).joinToString(", ") { Format.time(it) }}) are")
+                Text(
+                    "$which inside your quiet hours (${Format.time(quietHours.from)} to ${Format.time(quietHours.to)}), so ${if (blocked.size == 1) "it" else "they"} won't come. Pick another time, or change quiet hours in Menu > Settings.",
+                    fontSize = 14.sp, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(top = 8.dp).testTag("quiet-warning"),
+                )
+            }
             if (kind != Kind.QUIT && !(kind == Kind.AMOUNT && atMost)) {
                 VSpace(8)
                 Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
@@ -252,7 +267,7 @@ fun EditScreen(a: AppState, id: String?) {
                     created = existing?.created ?: Repo.today(), why = why.trim(), plans = existing?.plans ?: emptyList(),
                     autoSource = existing?.autoSource, quick = quick.replace(",", "").toDoubleOrNull()?.takeIf { it > 0 } ?: 0.0,
                 )
-                a.repo.update { it.withHabit(h) }
+                a.repo.update { it.changeHabit(h, Repo.today()) }
                 if (rem.mode != RemindMode.OFF || rem.smart) a.needsNotificationPermission.value = true
                 a.back()
                 a.say(if (existing == null) "${h.name} added" else "Saved")
@@ -261,6 +276,13 @@ fun EditScreen(a: AppState, id: String?) {
         }
     }
 }
+
+/** Keep the chosen days and the reminder being set up if the phone restarts the app part-way through the form. */
+private val DaysSaver = androidx.compose.runtime.saveable.Saver<Set<Int>, ArrayList<Int>>(save = { ArrayList(it) }, restore = { it.toSet() })
+private val ReminderSaver = androidx.compose.runtime.saveable.Saver<Reminder, String>(
+    save = { kotlinx.serialization.json.Json.encodeToString(Reminder.serializer(), it) },
+    restore = { runCatching { kotlinx.serialization.json.Json.decodeFromString(Reminder.serializer(), it) }.getOrDefault(Reminder()) },
+)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

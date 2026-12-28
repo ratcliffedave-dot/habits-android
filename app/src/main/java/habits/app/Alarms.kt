@@ -69,7 +69,8 @@ object Alarms {
     }
 
     private fun millis(day: Long, minute: Int): Long =
-        LocalDate.ofEpochDay(day).atStartOfDay(ZoneId.systemDefault()).plusMinutes(minute.toLong()).toInstant().toEpochMilli()
+        // By the clock, not minutes after midnight: on the days the clocks change, 08:00 must still mean 08:00.
+        LocalDate.ofEpochDay(day).atTime((minute / 60).coerceIn(0, 23), minute % 60).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
 
     private fun set(context: Context, at: Long, pi: PendingIntent) {
         val am = context.getSystemService(AlarmManager::class.java)

@@ -15,6 +15,9 @@ class AutoBackup(context: Context, params: WorkerParameters) : CoroutineWorker(c
     override suspend fun doWork(): Result {
         val app = applicationContext as HabitsApp
         val folder = app.settings.backupFolder ?: return Result.success()
+        // Never let an empty list (a fresh install, or a data file that couldn't be read) push the real backups
+        // out of the folder: with only the 7 newest kept, a week of empty ones would leave nothing to restore.
+        if (app.repo.store.value.habits.isEmpty()) return Result.success()
         return try {
             Folder.write(applicationContext, Uri.parse(folder))
             app.settings.lastBackup = System.currentTimeMillis()
@@ -34,16 +37,27 @@ class AutoBackup(context: Context, params: WorkerParameters) : CoroutineWorker(c
 object Folder {
     private const val KEEP = 7
 
-    /** Writes today's backup into the folder, replacing today's earlier one, and tidies old ones. */
+    /**
+     * Writes today's backup into the folder and tidies old ones. The new file is written in full before today's
+     * earlier one is removed (rule K2: never replace a good copy with one that might not finish).
+     */
     fun write(context: Context, tree: Uri) {
         val app = context.applicationContext as HabitsApp
         val resolver = context.contentResolver
         val parent = DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree))
         val name = Backup.fileName(Repo.today())
-        val existing = children(context, tree)
-        existing.filter { it.second == name }.forEach { DocumentsContract.deleteDocument(resolver, it.first) }
-        val doc = DocumentsContract.createDocument(resolver, parent, "application/json", name) ?: error("Could not create the backup file")
-        resolver.openOutputStream(doc, "wt")!!.use { it.write(Backup.encode(app.repo.store.value).toByteArray()) }
+        val stem = name.removeSuffix(".json")
+        val earlierToday = children(context, tree).filter { it.second.startsWith(stem) }
+        var doc = DocumentsContract.createDocument(resolver, parent, "application/json", name) ?: error("Could not create the backup file")
+        try {
+            resolver.openOutputStream(doc, "wt")!!.use { it.write(Backup.encode(app.repo.store.value).toByteArray()) }
+        } catch (e: Exception) {
+            runCatching { DocumentsContract.deleteDocument(resolver, doc) } // don't leave half a file behind
+            throw e
+        }
+        earlierToday.filter { it.first != doc }.forEach { runCatching { DocumentsContract.deleteDocument(resolver, it.first) } }
+        // The folder may have named the new file "... (1).json" while the earlier one was still there: put the plain name back.
+        runCatching { DocumentsContract.renameDocument(resolver, doc, name)?.let { doc = it } }
         val old = children(context, tree).filter { it.second.startsWith("BlueLiner-Habits-backup-") }.sortedByDescending { it.second }.drop(KEEP)
         old.forEach { runCatching { DocumentsContract.deleteDocument(resolver, it.first) } }
     }

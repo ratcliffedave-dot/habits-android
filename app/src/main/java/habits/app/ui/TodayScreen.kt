@@ -62,8 +62,10 @@ private val shortDay = DateTimeFormatter.ofPattern("EEE", Locale.UK)
 @Composable
 fun TodayScreen(a: AppState, remindersNeedFix: Boolean) {
     val store by a.repo.store.collectAsState()
-    val today = Repo.today()
-    var day by rememberSaveable { mutableStateOf(today) }
+    val today = a.today.longValue
+    // Null means "today", so the screen follows the date when midnight passes or the app is opened the next morning.
+    var picked by rememberSaveable { mutableStateOf<Long?>(null) }
+    val day = picked?.takeIf { it in (today - 6)..today } ?: today
     var amountFor by remember { mutableStateOf<Habit?>(null) }
     val shown = store.habits.filter { Progress.showOn(it, day, store.entriesFor(it.id)) }.sortedBy { it.order }
 
@@ -73,7 +75,7 @@ fun TodayScreen(a: AppState, remindersNeedFix: Boolean) {
             onAdd = { a.go(Screen.Edit(null)) }, onMenu = { a.go(Screen.Menu) }, menuDot = remindersNeedFix,
         )
         LazyColumn(Modifier.weight(1f).testTag("today-list")) {
-            item { WeekStrip(today, day) { day = it } }
+            item { WeekStrip(today, day) { picked = it.takeIf { d -> d != today } } }
             if (store.habits.isEmpty()) {
                 item { EmptyToday { a.go(Screen.Edit(null)) } }
             } else {

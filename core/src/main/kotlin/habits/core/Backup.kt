@@ -23,7 +23,32 @@ object Backup {
         val ids = s.habits.map { it.id }
         require(ids.size == ids.toSet().size) { "This backup is damaged: two habits share an id." }
         require(s.version <= CURRENT) { "This backup is from a newer version of the app. Update the app, then try again." }
-        return s.copy(entries = s.entries.filter { it.habitId in ids })
+        val known = ids.toSet()
+        return s.copy(
+            habits = s.habits.map(::tidy),
+            entries = s.entries.filter { it.habitId in known }.map {
+                it.copy(value = it.value.coerceAtLeast(0.0), logs = it.logs.map { l -> l.copy(minute = l.minute.coerceIn(0, 1439)) })
+            },
+            remLog = s.remLog.filter { it.habitId in known },
+            tried = s.tried.filter { it.habitId in known },
+            reviewed = s.reviewed.filterKeys { it in known },
+        )
+    }
+
+    /** Puts out-of-range numbers from a hand-edited or damaged file back in range, so no screen can trip on them. */
+    private fun tidy(h: Habit): Habit {
+        val sc = h.schedule
+        val r = h.reminder
+        val times = r.times.map { it.coerceIn(0, 1439) }.ifEmpty { listOf(8 * 60) }
+        return h.copy(
+            target = h.target.coerceAtLeast(0.0),
+            quick = h.quick.coerceAtLeast(0.0),
+            schedule = sc.copy(
+                days = sc.days.filter { it in 1..7 }.toSet().ifEmpty { setOf(1, 2, 3, 4, 5, 6, 7) },
+                perWeek = sc.perWeek.coerceIn(1, 7), everyDays = sc.everyDays.coerceIn(1, 365), perDay = sc.perDay.coerceIn(1, 24),
+            ),
+            reminder = r.copy(times = times, everyHours = r.everyHours.coerceIn(1, 12), from = r.from.coerceIn(0, 1439), to = r.to.coerceIn(0, 1439)),
+        )
     }
 
     const val CURRENT = 1
@@ -31,7 +56,13 @@ object Backup {
     /** File name such as "BlueLiner-Habits-backup-2026-12-21.json". */
     fun fileName(day: Long) = "BlueLiner-Habits-backup-${LocalDate.ofEpochDay(day)}.json"
 
-    private fun csv(s: String): String = if (s.any { it == ',' || it == '"' || it == '\n' }) "\"" + s.replace("\"", "\"\"") + "\"" else s
+    /** Quotes a cell, and stops a name or note that starts like a formula from running as one in a spreadsheet. */
+    private fun csv(text: String): String {
+        val s = if (text.isNotEmpty() && text[0] in "=+-@\t\r") "'$text" else text
+        return quoted(s)
+    }
+
+    private fun quoted(s: String): String = if (s.any { it == ',' || it == '"' || it == '\n' }) "\"" + s.replace("\"", "\"\"") + "\"" else s
 
     /** One row per habit per day with anything logged, for spreadsheets. */
     fun entriesCsv(s: Store): String = buildString {

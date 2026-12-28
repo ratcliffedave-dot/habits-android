@@ -1,11 +1,10 @@
 package habits.app
 
 import android.content.Context
-import habits.core.Backup
 import habits.core.Store
+import habits.core.StoreFile
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import java.io.File
 import java.time.LocalDate
 import java.time.LocalTime
 import java.util.UUID
@@ -14,32 +13,21 @@ import java.util.UUID
  * All habit data, in one JSON file in the app's private storage (reliability rules K1, K2):
  * every change is saved straight away, written to a temporary file first and then swapped in,
  * and the last good copy is kept as a .bak, so a crash or a full disk never loses the data.
+ * A file that can't be read is never thrown away or written over (see [StoreFile]).
  */
 class Repo(private val context: Context) {
-    private val dir = context.filesDir
-    private val file = File(dir, "habits.json")
-    private val backup = File(dir, "habits.json.bak")
+    private val files = StoreFile(context.filesDir)
     private val lock = Any()
 
-    private val _store = MutableStateFlow(load())
+    private val _store = MutableStateFlow(files.load())
     val store: StateFlow<Store> = _store
 
-    /** Set if the data file was damaged and the last good copy was used instead. */
-    var recoveredFromBackup = false
-        private set
-
-    private fun load(): Store {
-        for (f in listOf(file, backup)) {
-            if (!f.exists()) continue
-            try {
-                val s = Backup.decode(f.readText())
-                if (f == backup) recoveredFromBackup = true
-                return s
-            } catch (e: Exception) {
-                // Try the next copy.
-            }
-        }
-        return Store()
+    /** What to tell the user once after a start where the data file had a problem, or null. */
+    fun startNotice(): String? = when {
+        files.unreadable -> "Your habits couldn't be read on this start, so the list is empty. Nothing has been deleted: the file is kept on the phone. " +
+            "If you have a backup, restore it from Menu > Backup and export. Otherwise please report this from the menu."
+        files.recoveredFromBackup -> "The habits file was damaged, so the copy saved just before it was used. Please check your most recent tick or log."
+        else -> null
     }
 
     /** Changes the data, saves it, and sets the reminders again. */
@@ -47,7 +35,7 @@ class Repo(private val context: Context) {
         val before = _store.value
         val after = change(before)
         if (after != before) {
-            save(after)
+            files.save(after)
             _store.value = after
             Alarms.rescheduleAll(context, after)
         }
@@ -56,16 +44,6 @@ class Repo(private val context: Context) {
 
     /** Replaces everything (restore from a backup). */
     fun replace(s: Store) = update { s }
-
-    private fun save(s: Store) {
-        val tmp = File(dir, "habits.json.tmp")
-        tmp.writeText(Backup.encode(s))
-        if (file.exists()) file.copyTo(backup, overwrite = true)
-        if (!tmp.renameTo(file)) {
-            file.delete()
-            check(tmp.renameTo(file)) { "Could not save" }
-        }
-    }
 
     companion object {
         fun newId(): String = UUID.randomUUID().toString().take(8)

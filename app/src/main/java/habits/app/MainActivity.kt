@@ -50,25 +50,44 @@ import habits.app.ui.blueLinerEdgeToEdge
 import habits.app.ui.remindersNeedFix
 import habits.core.SentReport
 
+private const val STACK = "stack"
+
 class MainActivity : FragmentActivity() {
     private lateinit var a: AppState
     private var locked by mutableStateOf(false)
     private var lockMessage by mutableStateOf<String?>(null)
     private var leftAt = 0L
     private var fixedNews by mutableStateOf<List<SentReport>>(emptyList())
+    private var startNotice by mutableStateOf<String?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         blueLinerEdgeToEdge()
         super.onCreate(savedInstanceState)
         val app = application as HabitsApp
-        val billing = Billing(this, app.settings, lifecycleScope)
+        val billing = Billing(applicationContext, app.settings, lifecycleScope)
         a = AppState(app, lifecycleScope, billing)
         billing.connect()
         locked = app.settings.appLock
         fixedNews = runCatching { Feedback.newlyFixed(this, app.settings) }.getOrDefault(emptyList())
-        if (!app.settings.welcomed) a.stack.add(Screen.Welcome)
-        openFrom(intent)
+        // Come back to the same screen after the phone restarts the app (dark mode switching on, low memory).
+        savedInstanceState?.getStringArrayList(STACK)?.mapNotNull { Screen.of(it) }?.takeIf { it.isNotEmpty() }?.let { saved ->
+            a.stack.clear()
+            if (saved.first() !in listOf(Screen.Today, Screen.Habits, Screen.Goals)) a.stack.add(Screen.Today)
+            a.stack.addAll(saved)
+        }
+        if (!app.settings.welcomed && Screen.Welcome !in a.stack) a.stack.add(Screen.Welcome)
+        if (savedInstanceState == null) { openFrom(intent); startNotice = app.repo.startNotice() }
         setContent { HabitsTheme { Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) { BrandFrame { Root() } } } }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putStringArrayList(STACK, ArrayList(a.stack.map { it.key() }))
+    }
+
+    override fun onDestroy() {
+        a.billing.close()
+        super.onDestroy()
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -88,6 +107,7 @@ class MainActivity : FragmentActivity() {
     override fun onStart() {
         super.onStart()
         val st = a.settings
+        a.refreshToday()
         // Hide habits from the recent-apps screen and screenshots when the lock is on.
         if (st.appLock) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         else window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
@@ -125,7 +145,13 @@ class MainActivity : FragmentActivity() {
             }
         }
 
-        BackHandler(enabled = a.stack.size > 1) { a.back() }
+        // Midnight can pass with the app open: move every screen on to the new day.
+        LaunchedEffect(Unit) { while (true) { kotlinx.coroutines.delay(20_000); a.refreshToday() } }
+
+        BackHandler(enabled = a.stack.size > 1) {
+            if (a.screen == Screen.Welcome) a.settings.welcomed = true // Back out of the first-run screens counts as Skip
+            a.back()
+        }
         val needsFix = remindersNeedFix(a)
 
         Box(Modifier.fillMaxSize()) {
@@ -152,6 +178,13 @@ class MainActivity : FragmentActivity() {
                 }
             }
             SnackbarHost(a.snackbar, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 72.dp))
+            startNotice?.let { n ->
+                androidx.compose.material3.AlertDialog(
+                    onDismissRequest = { startNotice = null }, title = { androidx.compose.material3.Text("Check your habits") },
+                    text = { androidx.compose.material3.Text(n) },
+                    confirmButton = { androidx.compose.material3.TextButton(onClick = { startNotice = null }) { androidx.compose.material3.Text("OK") } },
+                )
+            }
             if (fixedNews.isNotEmpty()) FixedDialog(fixedNews) {
                 Feedback.markTold(a.settings, fixedNews)
                 fixedNews = emptyList()

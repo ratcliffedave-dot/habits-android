@@ -63,7 +63,7 @@ import java.util.Locale
 @Composable
 fun GoalsScreen(a: AppState) {
     val store by a.repo.store.collectAsState()
-    val today = Repo.today()
+    val today = a.today.longValue
     var adding by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf<Goal?>(null) }
     Column(Modifier.fillMaxSize()) {
@@ -295,7 +295,11 @@ fun BackupScreen(a: AppState) {
             c.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
             a.settings.backupFolder = uri.toString()
             a.settings.backupFolderName = uri.lastPathSegment?.substringAfterLast(':')?.ifBlank { null } ?: "chosen folder"
-            runCatching { Folder.write(c, uri); a.settings.lastBackup = System.currentTimeMillis(); a.settings.lastBackupError = null }
+            if (a.repo.store.value.habits.isEmpty()) {
+                // Nothing to back up yet (for example a new phone): don't write an empty backup over the ones already there.
+                a.settings.lastBackupError = null
+                a.say("Folder chosen. Daily backups start once you have habits. To bring habits back from this folder, tap Restore from a backup.")
+            } else runCatching { Folder.write(c, uri); a.settings.lastBackup = System.currentTimeMillis(); a.settings.lastBackupError = null }
                 .onFailure { a.say("Couldn't write to that folder. Try another.") }
                 .onSuccess { a.say("Backed up. It will back up every day.") }
             a.app.scheduleBackup(); refresh++
@@ -310,7 +314,7 @@ fun BackupScreen(a: AppState) {
             .onSuccess { a.say("Spreadsheet saved") }.onFailure { a.say("The file couldn't be saved there.") }
     }
     val restore = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) runCatching { Backup.decode(c.contentResolver.openInputStream(uri)!!.use { it.readBytes().decodeToString() }) }
+        if (uri != null) runCatching { Backup.decode(c.contentResolver.openInputStream(uri)!!.use { readCapped(it) }) }
             .onSuccess { pendingRestore = it }.onFailure { a.say(it.message ?: "That file couldn't be read.") }
     }
     Column(Modifier.fillMaxSize()) {
@@ -338,6 +342,19 @@ fun BackupScreen(a: AppState) {
         ConfirmDialog("Restore this backup?", "It has ${s.habits.size} habits. It replaces what's on this phone now. You can undo straight afterwards.", "Restore",
             onConfirm = { val before = a.repo.store.value; a.repo.replace(s); a.sayUndo("Restored ${s.habits.size} habits", before) }, onDismiss = { pendingRestore = null })
     }
+}
+
+/** Reads a file picked for restore, refusing anything far too big to be a habits backup rather than running out of memory. */
+private fun readCapped(input: java.io.InputStream, max: Int = 25_000_000): String {
+    val out = java.io.ByteArrayOutputStream()
+    val buf = ByteArray(64 * 1024)
+    while (true) {
+        val n = input.read(buf)
+        if (n < 0) break
+        out.write(buf, 0, n)
+        require(out.size() <= max) { "This file isn't a BlueLiner Habits backup: it's too big." }
+    }
+    return out.toByteArray().decodeToString()
 }
 
 @Composable

@@ -83,7 +83,7 @@ fun reminderText(h: Habit): String = when (h.reminder.mode) {
 @Composable
 fun HabitsScreen(a: AppState) {
     val store by a.repo.store.collectAsState()
-    val today = Repo.today()
+    val today = a.today.longValue
     val list = store.habits.sortedWith(compareBy({ it.paused }, { it.order }))
     Column(Modifier.fillMaxSize()) {
         Header("Habits", "${store.habits.size} habits", onAdd = { a.go(Screen.Edit(null)) }, onMenu = { a.go(Screen.Menu) })
@@ -121,7 +121,7 @@ private fun move(a: AppState, h: Habit, by: Int) = a.repo.update { s ->
 fun DetailScreen(a: AppState, id: String) {
     val store by a.repo.store.collectAsState()
     val h = store.habits.firstOrNull { it.id == id } ?: return
-    val today = Repo.today()
+    val today = a.today.longValue
     val entries = store.entriesFor(h.id)
     val strength = Progress.percent(Progress.strength(h, today, entries))
     var amount by remember { mutableStateOf(false) }
@@ -166,7 +166,7 @@ fun DetailScreen(a: AppState, id: String) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 LineButton("Change settings", Modifier.weight(1f)) { a.go(Screen.Edit(h.id)) }
                 LineButton(if (h.paused) "Resume" else "Pause", Modifier.weight(1f)) {
-                    a.repo.update { it.withHabit(h.copy(paused = !h.paused)) }
+                    a.setPaused(h, !h.paused)
                     a.say(if (h.paused) "${h.name} resumed" else "${h.name} paused. No penalty while it's paused.")
                 }
             }
@@ -288,7 +288,8 @@ fun AmountSheet(a: AppState, h: Habit, day: Long, onDone: () -> Unit) {
     val value = text.replace(",", "").toDoubleOrNull()
     val isToday = day == Repo.today()
     fun minute(): Int? = at ?: if (isToday) Repo.nowMinute() else null
-    fun close() { if (note.trim() != (e?.note ?: "")) a.note(h, day, note); onDone() }
+    fun saveNote() { if (note.trim() != (e?.note ?: "")) a.note(h, day, note) }
+    fun close() { saveNote(); onDone() }
     AlertDialog(
         onDismissRequest = { close() },
         title = { Text(h.name) },
@@ -297,7 +298,7 @@ fun AmountSheet(a: AppState, h: Habit, day: Long, onDone: () -> Unit) {
                 Text(Reminders.progressText(h, e), fontSize = 17.sp, fontWeight = FontWeight.Medium)
                 VSpace(12)
                 BigButton("Log ${Format.amount(quick)} ${h.unit}" + if (at == null && isToday) " now" else "", Modifier.fillMaxWidth()) {
-                    a.logQuick(h, day, quick, minute()); onDone()
+                    saveNote(); a.logQuick(h, day, quick, minute()); onDone()
                 }
                 VSpace(12)
                 Text("Or a different amount", color = Muted)
@@ -312,7 +313,7 @@ fun AmountSheet(a: AppState, h: Habit, day: Long, onDone: () -> Unit) {
                 }
                 VSpace(6)
                 LineButton("Log ${Format.amount(value ?: 0.0)} ${h.unit}", Modifier.fillMaxWidth()) {
-                    if ((value ?: 0.0) > 0) { a.logQuick(h, day, value!!, minute()); onDone() }
+                    if ((value ?: 0.0) > 0) { saveNote(); a.logQuick(h, day, value!!, minute()); onDone() }
                 }
                 TextButton(
                     onClick = {
@@ -327,7 +328,7 @@ fun AmountSheet(a: AppState, h: Habit, day: Long, onDone: () -> Unit) {
             }
         },
         confirmButton = { TextButton(onClick = { close() }) { Text("Close") } },
-        dismissButton = { TextButton(onClick = { a.skip(h, day, true); onDone() }) { Text("Skip today") } },
+        dismissButton = { TextButton(onClick = { saveNote(); a.skip(h, day, true); onDone() }) { Text(if (isToday) "Skip today" else "Skip that day") } },
     )
 }
 
