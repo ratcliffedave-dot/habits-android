@@ -19,7 +19,24 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    // Test builds are signed with one fixed test key (the same one for every BlueLiner app), so each new test build
+    // installs over the last one and the habits on the phone stay. Without it, every build machine
+    // makes its own key and Android refuses the update. Give the key with -PtestKeystore=<file> or the TEST_KEYSTORE
+    // environment variable. The key itself is never kept in this repository. This is not the Play release key.
+    val testKeystore = (providers.gradleProperty("testKeystore").orNull ?: System.getenv("TEST_KEYSTORE"))?.takeIf { it.isNotBlank() && file(it).exists() }
+    signingConfigs {
+        if (testKeystore != null) create("fixedTest") {
+            storeFile = file(testKeystore)
+            storePassword = "android"
+            keyAlias = "transcribe-test"
+            keyPassword = "android"
+        }
+    }
+
     buildTypes {
+        debug {
+            if (testKeystore != null) signingConfig = signingConfigs.getByName("fixedTest")
+        }
         release {
             isMinifyEnabled = true
             isShrinkResources = true
