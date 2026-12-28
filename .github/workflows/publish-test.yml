@@ -1,12 +1,12 @@
 name: Publish test build
 
-# Puts the APK from a build that passed on all 7 Android versions on the "test-build" page, so it can be
+# Puts the APK from a build that passed on all 8 Android versions on the "test-build" page, so it can be
 # installed on a phone without signing in. Test builds only: not a store release (Dave, 21 Dec 2026).
 on:
   workflow_dispatch:
     inputs:
       run_id:
-        description: "Build and test run whose APK passed on all 7 Android versions"
+        description: "Build and test run whose APK passed on all 8 Android versions"
         required: true
 
 jobs:
